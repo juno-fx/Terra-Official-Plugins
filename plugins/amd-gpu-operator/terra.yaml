@@ -54,9 +54,11 @@ fields:
     type: boolean
   - name: device_plugin
     description: |
-      Make the GPUs on labelled nodes schedulable as amd.com/gpu. Turn off to hand that job
-      to a third-party installed GPU scheduler like HAMi, which brings its own device plugin.
-      Node labelling and the metrics exporter keep running.
+      Run the operator's device plugin. It reports the GPUs on labelled nodes to Kubernetes
+      as amd.com/gpu, which is what lets workloads request a GPU. Leave on. With it off,
+      nodes report no GPUs and GPU workloads stay Pending, unless another device plugin
+      provides amd.com/gpu on these nodes. Node labelling and the metrics exporter keep
+      running.
     required: false
     default: true
     type: boolean

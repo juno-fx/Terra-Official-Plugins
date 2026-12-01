@@ -80,7 +80,7 @@ spec:
             driver:
               enable: false
             devicePlugin:
-              # Off when the HAMi GPU Sharing plugin provides the AMD device plugin instead.
+              # Off when another device plugin is used instead.
               enableDevicePlugin: {{ $devicePlugin }}
             {{- /* Only when the Prometheus Operator CRDs exist (kube-prometheus-stack plugin).
                  Argo CD re-renders on refresh, so installing Prometheus later is enough. */}}
