@@ -84,7 +84,8 @@ fields:
   - name: device_plugin
     description: |
       Run the operator's own device plugin, which advertises nvidia.com/gpu and applies
-      slice_count. Turn off before installing the HAMi plugin, which brings its own.
+      slice_count. Turn off only when another device plugin advertises nvidia.com/gpu on
+      these nodes.
     required: false
     default: true
     type: boolean
