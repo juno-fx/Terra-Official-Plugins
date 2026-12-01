@@ -158,12 +158,6 @@ spec:
         - name: nginx-config
           configMap:
             name: "{{ .Values.name }}-nginx"
-        {{- if $amd }}
-        - name: gpu-hook
-          configMap:
-            name: "{{ .Values.name }}-gpu-hook"
-            defaultMode: 0755
-        {{- end }}
         {{- if .Values.volumes }}
         {{- toYaml .Values.volumes | nindent 8 }}
         {{- end }}
