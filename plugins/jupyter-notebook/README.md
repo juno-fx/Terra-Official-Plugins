@@ -12,13 +12,13 @@
 
 JupyterLab is the latest web-based interactive development environment for notebooks, code, and data. Its flexible interface allows users to configure and arrange workflows in data science, scientific computing, computational journalism, and machine learning. The JupyterLab workload template lets users launch personal Jupyter instances directly from Genesis using any Jupyter-compatible Docker image.
 
-> **Storage Note:** Notebook data is **not persisted** by default unless you attach storage mounts for `/home/` at workload launch time. Notebooks run as your project's user and inherit their UIDs. The home directory is expected to be mounted at `/home/<username>`.
+> **Storage Note:** Notebook data is **not persisted** by default unless you attach storage mounts for `/home/` at workload launch time. Notebooks run as your workspace's user and inherit their UIDs. The home directory is expected to be mounted at `/home/<username>`.
 
 ---
 
 ## How It Works
 
-**Workload Template** — Installs the JupyterLab workload schema into Genesis. Once installed, the JupyterLab type appears in **Genesis** on the Workloads page, where it can be authored into a workload template. Users can then launch and provision their own notebook server on demand within a project through **Hubble**.
+**Workload Template** — Installs the JupyterLab workload schema into Genesis. Once installed, the JupyterLab type appears in **Genesis** on the Workloads page, where it can be authored into a workload template. Users can then launch and provision their own notebook server on demand within a workspace through **Hubble**.
 
 ---
 
@@ -59,6 +59,7 @@ These fields are configured when authoring the workload template in **Genesis** 
 | `nginx_repo` | **string** · Required · Default: `nginx`<br>Repository to pull the nginx sidecar image from |
 | `nginx_tag` | **string** · Required · Default: `1.30.7-alpine`<br>Tag to pull the nginx sidecar image from |
 | `gpu` | **boolean** · Required<br>Enable GPU access for the notebook server |
+| `gpu_operator` | **select** · Required · Default: `nvidia` · Options: `nvidia`, `amd`<br>GPU operator that provides the GPU. `nvidia` requests `nvidia.com/gpu` (NVIDIA GPU Operator), `amd` requests `amd.com/gpu` (AMD GPU Operator). Only used while `gpu` is on. |
 
 ### Custom Environment Variables
 
@@ -76,5 +77,7 @@ Genesis lets you add arbitrary environment variables to the workload at launch t
 
 - Use images from the [Jupyter Docker Stacks](https://quay.io/organization/jupyter) such as `datascience-notebook`, `scipy-notebook`, or `tensorflow-notebook` for a pre-configured environment
 - To persist notebooks, add a volume mount for `/home/` when creating the workload in Genesis
-- GPU support requires the **NVIDIA GPU Operator** plugin to be installed on the cluster
-- Notebooks run with the project user's UID/GID — ensure mounted volumes have appropriate permissions
+- GPU support requires the operator plugin picked in `gpu_operator` to be installed on the cluster: **NVIDIA GPU Operator** for `nvidia`, **AMD GPU Operator** for `amd`
+- A notebook uses one vendor only. On a cluster with both, set `gpu_operator` per workload template
+- With `gpu_operator: amd`, a start-up hook gives the notebook user access to the GPU device nodes. Requires a Jupyter docker-stacks based image
+- Notebooks run with the workspace user's UID/GID — ensure mounted volumes have appropriate permissions

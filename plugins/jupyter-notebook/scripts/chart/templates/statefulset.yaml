@@ -1,3 +1,6 @@
+{{- /* gpu is the on/off toggle; gpu_operator picks which vendor's wiring is rendered. */ -}}
+{{- $nvidia := and .Values.gpu (eq (toString .Values.gpu_operator) "nvidia") -}}
+{{- $amd := and .Values.gpu (eq (toString .Values.gpu_operator) "amd") -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -60,7 +63,8 @@ spec:
           operator: "Exists"
           effect: "NoSchedule"
 
-      {{- if .Values.gpu }}
+      {{- /* NVIDIA only: AMD needs no runtime class. */}}
+      {{- if $nvidia }}
       runtimeClassName: nvidia
       {{- end }}
 
@@ -78,10 +82,13 @@ spec:
               memory: "{{ .Values.memory }}"
               cpu: "{{ .Values.cpu }}"
             # gotmpl's or is a function taking 2 args - this is "X or Y or Z" translated to python
-            {{- if or (or .Values.gpu .Values.memoryLimit) .Values.cpuLimit }}
+            {{- if or (or $nvidia $amd) (or .Values.memoryLimit .Values.cpuLimit) }}
             limits:
-            {{- if .Values.gpu }}
+            {{- if $nvidia }}
               nvidia.com/gpu: "1"
+            {{- end }}
+            {{- if $amd }}
+              amd.com/gpu: "1"
             {{- end }}
             {{- if .Values.cpuLimit }}
               cpu: "{{ .Values.cpuLimit }}"
@@ -122,6 +129,14 @@ spec:
               value: {{ .value | quote }}
             {{- end }}
           volumeMounts:
+            {{- if $amd }}
+            # Runs as root in start.sh before the switch to NB_USER; gives the user access
+            # to the injected GPU device nodes.
+            - name: gpu-hook
+              mountPath: /usr/local/bin/before-notebook.d/10-gpu-device-groups.sh
+              subPath: 10-gpu-device-groups.sh
+              readOnly: true
+            {{- end }}
             {{- if .Values.volumeMounts }}
             {{- toYaml .Values.volumeMounts | nindent 12 }}
             {{- end }}
@@ -151,6 +166,12 @@ spec:
         - name: nginx-config
           configMap:
             name: "{{ .Values.name }}-nginx"
+        {{- if $amd }}
+        - name: gpu-hook
+          configMap:
+            name: "{{ .Values.name }}-gpu-hook"
+            defaultMode: 0755
+        {{- end }}
         {{- if .Values.volumes }}
         {{- toYaml .Values.volumes | nindent 8 }}
         {{- end }}

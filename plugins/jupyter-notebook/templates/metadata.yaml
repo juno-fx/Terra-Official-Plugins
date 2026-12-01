@@ -19,6 +19,14 @@ data:
       description: "Use a GPU"
       type: boolean
       required: true
+    - name: gpu_operator
+      description: "GPU operator that provides the GPU: nvidia (NVIDIA GPU Operator) or amd (AMD GPU Operator). Only used while gpu is on."
+      type: select
+      required: true
+      default: "nvidia"
+      options:
+        - nvidia
+        - amd
     - name: repo
       description: "Repository to pull the image from"
       type: string
