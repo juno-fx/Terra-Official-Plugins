@@ -56,7 +56,7 @@ The NVIDIA GPU Operator automates the management of NVIDIA GPU resources in a Ku
 | `k3s` | **boolean** · Optional · Default: `true`<br>Configure for k3s clusters (sets containerd socket path to `/run/k3s/containerd/containerd.sock`). Only applies while `install_toolkit` is on; set `false` on EKS. |
 | `install_crds` | **boolean** · Optional · Default: `false`<br>Manage the driver through an `NVIDIADriver` custom resource instead of the ClusterPolicy, and add the operator's CRD upgrade and cleanup jobs. Does not install CRDs: both always ship with the chart. Turning it on restarts the driver pods. The driver part is skipped while `install_driver` is off |
 | `install_nfd` | **boolean** · Optional · Default: `true`<br>Install Node Feature Discovery (NFD), which labels the GPU nodes for the operator. Only one NFD install per cluster: turn off if the AMD GPU Operator plugin (or anything else) already installs it. |
-| `device_plugin` | **boolean** · Optional · Default: `true`<br>Run the operator's own device plugin. Turn off only when another device plugin advertises `nvidia.com/gpu` on these nodes. Drivers, container toolkit, NFD and DCGM keep running. |
+| `device_plugin` | **boolean** · Optional · Default: `true`<br>Run the operator's device plugin. It reports each node's GPUs to Kubernetes as `nvidia.com/gpu`, which is what lets workloads request a GPU, and applies `slice_count`. Leave on. With it off, nodes report no GPUs and GPU workloads stay Pending, unless another device plugin provides `nvidia.com/gpu` on these nodes. Drivers, container toolkit, NFD and DCGM keep running. |
 
 ---
 

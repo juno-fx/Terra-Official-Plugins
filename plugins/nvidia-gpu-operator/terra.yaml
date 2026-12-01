@@ -83,9 +83,10 @@ fields:
     type: boolean
   - name: device_plugin
     description: |
-      Run the operator's own device plugin, which advertises nvidia.com/gpu and applies
-      slice_count. Turn off only when another device plugin advertises nvidia.com/gpu on
-      these nodes.
+      Run the operator's device plugin. It reports each node's GPUs to Kubernetes as
+      nvidia.com/gpu, which is what lets workloads request a GPU, and applies slice_count.
+      Leave on. With it off, nodes report no GPUs and GPU workloads stay Pending, unless
+      another device plugin provides nvidia.com/gpu on these nodes.
     required: false
     default: true
     type: boolean
