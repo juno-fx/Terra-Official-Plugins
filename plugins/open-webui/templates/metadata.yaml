@@ -12,10 +12,13 @@ data:
   fields: |
     - name: registry
       default: "ghcr.io/open-webui"
+      group: Image Settings
     - name: repo
       default: "open-webui"
+      group: Image Settings
     - name: tag
       default: "main"
+      group: Image Settings
     - name: icon
       default: "https://raw.githubusercontent.com/juno-fx/Terra-Official-Plugins/refs/heads/main/plugins/open-webui/assets/logo.png"
     - name: webtop_registry
@@ -23,37 +26,45 @@ data:
       type: string
       required: true
       default: "lscr.io/linuxserver"
+      group: Webtop Image Settings
     - name: webtop_repo
       description: "Repository to pull the webtop image from"
       type: string
       required: true
       default: "chromium"
+      group: Webtop Image Settings
     - name: webtop_tag
       description: "Tag to pull the webtop image from"
       type: string
       required: true
       default: "latest"
+      group: Webtop Image Settings
     - name: nginx_registry
       description: "Registry to pull the nginx sidecar image from"
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7-alpine"
+      group: Ingress
     - name: storage_class
       description: Storage class to use for the game disk
       required: true
       type: k8sStorageClass
+      group: Storage Settings
     - name: storage_size
       description: Storage size to use for the game disk
       default: 10Gi
       required: true
       type: string
+      group: Storage Settings

@@ -17,31 +17,37 @@ data:
       type: string
       required: true
       default: "docker.n8n.io/n8nio"
+      group: Image Settings
     - name: repo
       description: "Repository to pull the image from"
       type: string
       required: true
       default: "n8n"
+      group: Image Settings
     - name: tag
       description: "Tag to pull the image from"
       type: string
       required: true
       default: "latest"
+      group: Image Settings
     - name: nginx_registry
       description: "Registry to pull the nginx sidecar image from"
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7"
+      group: Ingress
     - name: timezone
       description: "Timezone to use for the n8n instance"
       type: string
@@ -51,38 +57,46 @@ data:
       description: Storage class to use for the game disk
       required: true
       type: k8sStorageClass
+      group: Storage Settings
     - name: storage_size
       description: Storage size to use for the game disk
       default: 10Gi
       required: true
       type: string
+      group: Storage Settings
     - name: domain
       description: "Domain this instance is published under, for example example.com. The instance is served at <workload name>.<domain>. Needs the Certificate Manager and Certificate Issuer plugins for TLS, and the ExternalDNS plugin or a wildcard DNS record. Leave empty to keep the platform path"
       type: string
       required: false
+      group: Custom Domain
     - name: tls_issuer
       description: "cert-manager ClusterIssuer used to obtain the certificate for that domain, for example letsencrypt-prod. Only used when a domain is set"
       type: string
       required: false
+      group: Custom Domain
     - name: publish_dns
       description: "Annotate the route so the ExternalDNS plugin creates the DNS record for that domain"
       type: boolean
       required: false
       default: false
+      group: Custom Domain
     - name: webhooks_public
       description: "Allow public access to the n8n webhook paths (the editor stays authenticated). Not used when a domain is set, since the whole instance is then served from its own hostname"
       type: boolean
       required: true
       default: false
+      group: Public Webhooks
     - name: webhook_rate_limit
       description: "Requests per second allowed on the public webhook paths"
       type: int
       required: false
       default: 10
+      group: Public Webhooks
     - name: webhook_allow_cidrs
       description: "Comma separated CIDR ranges allowed to reach the public webhook paths, e.g. 203.0.113.0/24,198.51.100.7/32"
       type: string
       required: false
+      group: Public Webhooks
   env_hints: |
     - name: N8N_ENCRYPTION_KEY
       description: Custom key n8n uses to encrypt stored credentials. Set this to keep credentials decryptable across restarts/re-deploys.
