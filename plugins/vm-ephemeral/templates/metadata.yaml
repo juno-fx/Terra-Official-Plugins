@@ -13,36 +13,44 @@ data:
       type: boolean
       required: true
       default: false
+      group: GPU Settings
     - name: icon
       default: "https://raw.githubusercontent.com/juno-fx/Terra-Official-Plugins/refs/heads/main/plugins/vm-ephemeral/assets/logo.png"
     - name: gpu_device_name
+      description: "Device resource name of the GPU to pass through, as the node advertises it (e.g. nvidia.com/GA102GL_A10). Required when gpu is enabled"
       required: false
       type: string
+      group: GPU Settings
     - name: secure_boot
       description: Enable Secure Boot for the VM
       default: false
       required: true
       type: boolean
+      group: Firmware Settings
     - name: efi
       description: Boot with UEFI firmware instead of legacy BIOS. (required for Secure Boot and Windows 11)
       default: false
       required: true
       type: boolean
+      group: Firmware Settings
     - name: tpm
       description: Enable TPM 2.0. (required for Windows 11 installation)
       default: false
       required: true
       type: boolean
+      group: Firmware Settings
     - name: virtio_drivers
       description: Mount VirtIO drivers ISO to the VM
       default: false
       required: false
       type: boolean
+      group: Firmware Settings
     - name: prefered_disk_bus
       description: Preferred disk bus for the VM
       required: true
       default: virtio
       type: select
+      group: Storage Settings
       options:
         - virtio
     - name: nginx_registry
@@ -50,20 +58,24 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7-alpine"
+      group: Ingress
     - name: storage_class
       description: Storage class to use for the VM's disk
       required: true
       type: k8sStorageClass
+      group: Storage Settings
     - name: ports
       description: Ports to expose from the VM.
       required: false
@@ -105,6 +117,7 @@ data:
       description: Volume mount list for the VM.
       required: false
       type: list
+      group: Storage Settings
       fields:
         - name: volume
           description: Volume to mount
