@@ -129,14 +129,6 @@ spec:
               value: {{ .value | quote }}
             {{- end }}
           volumeMounts:
-            {{- if $amd }}
-            # Runs as root in start.sh before the switch to NB_USER; gives the user access
-            # to the injected GPU device nodes.
-            - name: gpu-hook
-              mountPath: /usr/local/bin/before-notebook.d/10-gpu-device-groups.sh
-              subPath: 10-gpu-device-groups.sh
-              readOnly: true
-            {{- end }}
             {{- if .Values.volumeMounts }}
             {{- toYaml .Values.volumeMounts | nindent 12 }}
             {{- end }}
@@ -166,12 +158,6 @@ spec:
         - name: nginx-config
           configMap:
             name: "{{ .Values.name }}-nginx"
-        {{- if $amd }}
-        - name: gpu-hook
-          configMap:
-            name: "{{ .Values.name }}-gpu-hook"
-            defaultMode: 0755
-        {{- end }}
         {{- if .Values.volumes }}
         {{- toYaml .Values.volumes | nindent 8 }}
         {{- end }}
