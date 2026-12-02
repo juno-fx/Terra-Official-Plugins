@@ -19,16 +19,19 @@ data:
       type: string
       required: true
       default: "lscr.io/linuxserver"
+      group: Image Settings
     - name: repo
       description: "Repository to pull the image from"
       type: string
       required: true
       default: "chrome"
+      group: Image Settings
     - name: tag
       description: "Tag to pull the image from"
       type: string
       required: true
       default: "latest"
+      group: Image Settings
     - name: icon
       description: icon
       default: "https://raw.githubusercontent.com/juno-fx/Terra-Official-Plugins/refs/heads/main/plugins/lsio-webtop/scripts/assets/logo.png"
@@ -37,21 +40,25 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7-alpine"
+      group: Ingress
     - name: publicAccess
       description: "Allow public access (disable authentication)"
       type: boolean
       required: true
       default: false
+      group: Ingress
   env_hints: |
     - name: CUSTOM_USER
       description: Username for HTTP basic auth in front of the desktop.
