@@ -54,6 +54,7 @@ These fields are configured when authoring the workload template in **Genesis** 
 | Field | Details |
 |-------|---------|
 | `gpu` | **boolean** · Required<br>Enable GPU passthrough for the workstation |
+| `gpu_operator` | **select** · Required · Default: `nvidia` · Options: `nvidia`, `amd`<br>GPU operator that provides the GPU. `nvidia` requests `nvidia.com/gpu` (NVIDIA GPU Operator), `amd` requests `amd.com/gpu` (AMD GPU Operator). Only used while `gpu` is on. |
 | `registry` | **string** · Required · Default: `junoinnovations`<br>Container registry to pull the Helios image from |
 | `repo` | **string** · Required · Default: `helios`<br>Helios image repository |
 | `tag` | **string** · Required · Default: `unstable-rocky-9`<br>Helios image tag (OS flavour and version) |
