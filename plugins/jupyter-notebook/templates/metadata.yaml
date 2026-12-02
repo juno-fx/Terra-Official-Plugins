@@ -56,7 +56,7 @@ data:
       default: "https://raw.githubusercontent.com/juno-fx/Terra-Official-Plugins/refs/heads/main/plugins/jupyter-notebook/assets/logo.png"
   env_hints: |
     - name: GRANT_SUDO
-      description: Grants the notebook user passwordless sudo, useful for installing OS packages with apt from within the notebook's terminal.
+      description: Set to `yes` (or `1`; `true` is ignored) to grant the notebook user passwordless sudo, useful for installing OS packages with apt from within the notebook's terminal.
     - name: RESTARTABLE
       description: Runs Jupyter in a restart loop so quitting or a kernel restart doesn't kill the container.
     - name: DOCKER_STACKS_JUPYTER_CMD
