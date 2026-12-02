@@ -18,19 +18,19 @@ data:
       type: string
       required: true
       default: "lscr.io"
-      group: Boinc Image Settings
+      group: Image Settings
     - name: repo
       description: "Image repository"
       type: string
       required: true
       default: "linuxserver/boinc"
-      group: Boinc Image Settings
+      group: Image Settings
     - name: tag
       description: "Image tag — use 'latest' for current, 'arm64v8-latest' for ARM64"
       type: string
       required: true
       default: "latest"
-      group: Boinc Image Settings
+      group: Image Settings
     - name: project_url
       description: "BOINC project URL (e.g. https://universeathome.pl/universe/)"
       type: string
