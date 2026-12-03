@@ -1,0 +1,25 @@
+{{- if and .Values.gpu (eq (toString .Values.gpu_operator) "amd") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "{{ .Values.name }}-gpu-hook"
+data:
+  # AMD GPU devices (/dev/kfd, /dev/dri/*) can only be opened by root or by the group that
+  # owns them. The notebook user is neither, so without this script it cannot use the GPU.
+  #
+  # The Jupyter image runs this as root at start-up, before switching to the notebook user:
+  #   - device owned by a group: add the notebook user to that group
+  #   - device owned by root's group: open it to everyone (this container only, not the host)
+  10-gpu-device-groups.sh: |
+    #!/bin/bash
+    for dev in /dev/kfd /dev/dri/card* /dev/dri/renderD*; do
+      [ -e "$dev" ] || continue
+      gid=$(stat -c %g "$dev")
+      if [ "$gid" = "0" ]; then
+        chmod 0666 "$dev" && echo "gpu-hook: chmod 0666 $dev (owned by root)"
+        continue
+      fi
+      getent group "$gid" >/dev/null 2>&1 || groupadd -g "$gid" "gpu-$gid"
+      usermod -aG "$gid" "${NB_USER}" && echo "gpu-hook: added ${NB_USER} to gid $gid for $dev"
+    done
+{{- end }}
