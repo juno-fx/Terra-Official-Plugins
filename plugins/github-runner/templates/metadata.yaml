@@ -23,6 +23,7 @@ data:
     - name: version
       description: "GitHub runner version to install (default: latest release)"
       default: "latest"
+      group: Image Settings
     - name: architecture
       description: "Runner binary architecture; also pins scheduling via the kubernetes.io/arch nodeSelector (x64 -> amd64, arm64 -> arm64)"
       required: true
@@ -31,17 +32,21 @@ data:
         - x64
         - arm64
       default: x64
+      group: Node Scheduling
     - name: baseImage
       description: "Base image for the runner pod (podman is installed at boot; the rest of the toolchain per-job by the tooling action)"
       default: "ubuntu:26.04"
+      group: Image Settings
     - name: tuneInotify
       description: "Raise fs.inotify limits node-wide from inside the pod (needed for nested KinD; disable if nodes are pre-tuned)"
       required: true
       type: boolean
       default: true
+      group: Node Scheduling
     - name: pool
       description: "Node pool to schedule the runner onto. Matches nodes labeled kuiper.juno-innovations.com/github-runner-pool=<value>"
       required: false
+      group: Node Scheduling
     - name: cpu
       description: "CPU cores to allocate to the runner"
       default: "2"
@@ -52,9 +57,11 @@ data:
       description: "Storage class for the runner config PVC (default class when empty)"
       required: false
       type: k8sStorageClass
+      group: Storage Settings
     - name: runnerStorageSize
       description: "PVC size for the runner agent, container storage, job workspace, and logs (all on one PVC)"
       default: "50Gi"
+      group: Storage Settings
   env_hints: |
     - name: RUNNER_TOKEN
       description: "Runner registration token (org/repo settings -> Actions -> Runners). Only needed for the first registration; the PVC config survives restarts."
