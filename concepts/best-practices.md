@@ -148,6 +148,8 @@ authoring time to web workloads, not to the scaffold.
 - [MUST] `juno-innovations.com/workload` annotation on both `metadata.yaml` and the StatefulSet,
   value matching the Genesis category
 - [SHOULD] Fields: honest `required`/`optional`, sane defaults, actionable descriptions
+- [Consider] Field `group`s for related fields — `Image Settings`, `Ingress` (nginx sidecar),
+  `Storage Settings`; 2+ fields per group (AGENTS.md "Field groups")
 
 ## Type minimums
 

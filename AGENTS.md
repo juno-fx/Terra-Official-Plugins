@@ -392,10 +392,13 @@ data:
       type: string
       required: true
       default: "docker.io"
+      # Optional: collapsible form section — see "Field groups" in the Field Types Reference.
+      group: Image Settings
     - name: repo
       description: "Image repository"
       type: string
       required: true
+      group: Image Settings
     - name: gpu
       description: "Attach a GPU"
       type: boolean
@@ -723,6 +726,26 @@ All types above plus:
 | `k8sIngressClass` | K8s IngressClass picker — queries cluster for available classes | — |
 | `k8sServiceAccount` | K8s ServiceAccount picker — queries cluster, returns namespace-mapped dict | — |
 | `dataVolume` | KubeVirt DataVolume picker — only returns DVs with label `kuiper.juno-innovations.com/user-created-datavolume` | — |
+
+### Field groups (`terra.yaml` and `metadata.yaml`)
+
+Any field in either file may carry an optional `group: <name>` key. The form renders each group as a
+collapsible section; ungrouped fields are shown above the groups. A group is collapsed by default when
+all its required fields have a value (defaults count) and expanded when one is empty. `group` is
+layout only — the field `name` is still the Helm value key, so regrouping never touches `values.yaml`.
+
+| Group | Fields |
+|-------|--------|
+| `Image Settings` | App image fields (`registry`, `repo`, `tag`) — no plugin-name prefix |
+| `Ingress` | nginx sidecar image fields (`nginx_registry`, `nginx_repo`, `nginx_tag`) |
+| `Storage Settings` | Storage class, size and mount fields |
+
+- A group needs **2+ fields** — a lone field stays ungrouped.
+- Leave per-launch decisions (project URLs, account keys, `gpu`) ungrouped so they stay at the top.
+- Spell a group identically on every field in it.
+
+Genesis renders `group` on `metadata.yaml` fields from Genesis 6.3.0 / Orion 4.11.0; the Terra install
+form applies the same rules to `terra.yaml` fields. Full reference: `docs/plugin-fields.md#field-groups`.
 
 ---
 
