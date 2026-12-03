@@ -15,16 +15,19 @@ data:
       type: string
       required: true
       default: "wettyoss"
+      group: Image Settings
     - name: repo
       description: "Repository to pull the image from"
       type: string
       required: true
       default: "wetty"
+      group: Image Settings
     - name: tag
       description: "Tag to pull the image from"
       type: string
       required: true
       default: "2.5"
+      group: Image Settings
     - name: icon
       default: "https://raw.githubusercontent.com/juno-fx/Terra-Official-Plugins/refs/heads/main/plugins/wetty/assets/logo.png"
     - name: packages
@@ -36,21 +39,25 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx image from"
       type: string
       required: true
       default: "1.30.7"
+      group: Ingress
     - name: publicAccess
       description: "Allow public access (disable authentication)"
       type: boolean
       required: true
       default: false
+      group: Ingress
   # wetty is a plain tmux/bash shell, not an application with its own env vars —
   # these are generic shell-session variables useful to anything run in the terminal.
   env_hints: |

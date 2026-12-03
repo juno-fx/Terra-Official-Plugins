@@ -18,16 +18,19 @@ data:
       type: string
       required: true
       default: lscr.io
+      group: Image Settings
     - name: repo
       description: Repository to pull the image from
       type: string
       required: true
       default: linuxserver/code-server
+      group: Image Settings
     - name: tag
       description: Tag to pull the image from
       type: string
       required: true
       default: latest
+      group: Image Settings
     - name: packages
       description: Additional packages to install. You can use spaces " " to install multiples.
       required: false
@@ -37,25 +40,30 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx image from"
       type: string
       required: true
       default: "1.30.7"
+      group: Ingress
     - name: persistence_size
       description: "Persistent volume size for the VSCode config directory (e.g. 1Gi, 500Mi)."
       type: string
       required: false
       default: "1Gi"
+      group: Storage Settings
     - name: persistence_storage_class
       description: "Storage class for the VSCode config persistent volume."
       type: k8sStorageClass
       required: true
+      group: Storage Settings
   env_hints: |
     - name: PASSWORD
       description: Web UI login password. If neither PASSWORD nor HASHED_PASSWORD is set, the UI has no authentication.

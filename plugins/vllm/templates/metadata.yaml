@@ -14,79 +14,97 @@ data:
       description: "Container registry"
       required: true
       default: "docker.io"
+      group: Image Settings
     - name: repo
       description: "Image repository"
       required: true
       default: "vllm/vllm-openai"
+      group: Image Settings
     - name: tag
       description: "Image tag"
       required: true
       default: "latest"
+      group: Image Settings
     - name: model
       description: "HuggingFace model name to serve (e.g., Qwen/Qwen3.6-35B-A3B-FP8)"
       required: true
     - name: served_model_name
       description: "Optional name for the served model (overrides the model name in API responses)"
       required: false
+      group: Model Settings
     - name: hf_token
       description: "HuggingFace Hub token for gated models. Stored as env var HF_TOKEN."
       required: false
       type: string
       sensitive: true
+      group: Model Settings
     - name: gpu
       description: "Enable GPU acceleration"
       required: true
       type: boolean
       default: false
+      group: GPU Settings
     - name: gpu_count
       description: "Number of GPUs to allocate"
       required: false
       type: int
       default: 1
+      group: GPU Settings
     - name: max_model_len
       description: "Maximum sequence length"
       required: false
       default: "262144"
+      group: Inference Tuning
     - name: max_num_batched_tokens
       description: "Maximum number of batched tokens"
       required: false
       default: "16384"
+      group: Inference Tuning
     - name: max_num_seqs
       description: "Maximum number of sequences"
       required: false
       default: "64"
+      group: Inference Tuning
     - name: gpu_memory_utilization
       description: "Fraction of GPU memory for KV cache"
       required: false
       default: "0.9"
+      group: GPU Settings
     - name: quantization
       description: "Quantization method (fp8, awq, gptq, etc.). Leave empty for native precision."
       required: false
+      group: Inference Tuning
     - name: enable_prefix_caching
       description: "Enable prefix caching for faster generation on repeated prompts"
       required: false
       type: boolean
       default: true
+      group: Inference Tuning
     - name: enable_auto_tool_choice
       description: "Enable automatic tool choice in chat completions"
       required: false
       type: boolean
       default: false
+      group: Tool and Reasoning Parsers
     - name: tool_call_parser
       description: "Tool call parser type (e.g., qwen3_coder)"
       required: false
+      group: Tool and Reasoning Parsers
     - name: reasoning_parser
       description: "Reasoning parser type (e.g., qwen3)"
       required: false
+      group: Tool and Reasoning Parsers
     - name: storage_class
       description: "Storage class for model cache"
       required: true
       type: k8sStorageClass
+      group: Storage Settings
     - name: storage_size
       description: "Storage size for model cache"
       required: false
       default: "50Gi"
       type: string
+      group: Storage Settings
     - name: icon
       default: "https://raw.githubusercontent.com/juno-fx/Terra-Official-Plugins/refs/heads/main/plugins/vllm/assets/logo.png"
   env_hints: |
