@@ -17,16 +17,19 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7-alpine"
+      group: Ingress
     - name: timezone
       description: "Timezone to use for the opencode instance"
       type: string
@@ -36,11 +39,13 @@ data:
       description: "Storage class to use for the data disk"
       required: true
       type: k8sStorageClass
+      group: Storage Settings
     - name: storage_size
       description: "Storage size to use for the data disk"
       default: 1Gi
       required: true
       type: string
+      group: Storage Settings
     - name: cluster_access
       description: "Kubernetes RBAC access level for this agent."
       type: select
