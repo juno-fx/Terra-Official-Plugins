@@ -125,20 +125,24 @@ data:
   fields: |
     - name: icon
       default: "https://example.com/icon.png"
+    # Optional group: renders related fields as one collapsible section (see Field Groups below)
     - name: registry
       description: "Container registry"
       type: string
       required: true
       default: "docker.io"
+      group: Image Settings
     - name: repo
       description: "Image repository"
       type: string
       required: true
+      group: Image Settings
     - name: tag
       description: "Image tag"
       type: string
       required: true
       default: "latest"
+      group: Image Settings
     - name: gpu
       description: "Attach a GPU"
       type: boolean
@@ -149,22 +153,35 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7-alpine"
+      group: Ingress
   # Optional: suggested custom environment variables for the launch form.
   env_hints: |
     - name: EXAMPLE_VAR
       description: "What this variable does and when to set it"
       expose: true
 ```
+
+### Field Groups
+
+Add a `group` key to a field to put it in a collapsible section of the Genesis form. Ungrouped fields
+are shown above the groups. A group starts collapsed when all its required fields have a value
+(defaults count) and expanded when one is empty. In the example above, `Image Settings` starts expanded
+because `repo` has no default, and `Ingress` starts collapsed.
+
+Use the catalog's group names (`Image Settings`, `Ingress`, `Storage Settings`) and give each group at
+least two fields. Full rules: [Field Groups](plugin-fields.md#field-groups).
 
 ### `env_hints` — Suggested Environment Variables
 

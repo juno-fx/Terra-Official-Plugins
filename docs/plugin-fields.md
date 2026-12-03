@@ -66,6 +66,7 @@ fields:
     required: true          # or false
     type: string            # see type reference below
     default: "value"        # optional pre-filled value
+    group: "Image Settings" # optional, see Field Groups below
 ```
 
 ---
@@ -84,11 +85,78 @@ data:
       required: true
       type: string
       default: "value"
+      group: "Image Settings"   # optional, see Field Groups below
 ```
 
 !!! warning "Field names must match `scripts/chart/values.yaml`"
     Every `name:` in `data.fields:` must exist as a key in `scripts/chart/values.yaml`.
     Mismatches cause silent failures when a workload is launched.
+
+---
+
+## Field Groups
+
+Any field in `terra.yaml` or `metadata.yaml` can take an optional `group` key, set to the name of the
+group the field belongs to. The form renders each group as a collapsible section titled with the group
+name. Fields without a `group` are shown above the groups.
+
+- A group is **collapsed** by default when all of its required fields have a value, including defaults.
+- A group is **expanded** by default when one of its required fields is empty, so the user can see
+  what still needs to be filled in.
+
+`group` only affects how the form is laid out. The field's `name` is still the Helm value key, so
+grouping or regrouping a field does not change `values.yaml` or the chart.
+
+```yaml linenums="1" title="metadata.yaml grouped fields"
+data:
+  fields: |
+    - name: project_url          # no group, shown above the groups
+      description: "Project URL"
+      type: string
+      required: true
+    - name: registry
+      description: "Container registry"
+      type: string
+      required: true
+      default: "docker.io"
+      group: Image Settings
+    - name: repo
+      description: "Image repository"
+      type: string
+      required: true
+      default: "example/app"
+      group: Image Settings
+    - name: storage_class
+      description: "Storage class for the data volume"
+      type: k8sStorageClass
+      required: true            # no default, so Storage Settings opens expanded
+      group: Storage Settings
+    - name: storage_size
+      description: "Data volume size"
+      type: string
+      required: false
+      default: "10Gi"
+      group: Storage Settings
+```
+
+**Conventions used across this catalog:**
+
+| Group | Fields |
+|-------|--------|
+| `Image Settings` | The app image fields (`registry`, `repo`, `tag`). No plugin-name prefix |
+| `Ingress` | The nginx sidecar image fields (`nginx_registry`, `nginx_repo`, `nginx_tag`) |
+| `Storage Settings` | Storage class, size and mount fields |
+
+- Give a group at least two fields. A lone field stays ungrouped rather than sitting in its own
+  section.
+- Leave the fields a user must think about on every launch (project URLs, account keys, GPU) ungrouped,
+  so they stay visible at the top of the form.
+- Spell and capitalise a group the same way on every field in it.
+
+!!! info "Platform support"
+    Genesis renders `group` on `metadata.yaml` workload fields from Genesis 6.3.0 / Orion 4.11.0
+    (see the [Orion workload docs](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/workloads/#field-groups)).
+    `group` on `terra.yaml` install fields follows the same rules in the Terra app store install form.
 
 ---
 
