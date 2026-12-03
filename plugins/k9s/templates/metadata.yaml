@@ -17,16 +17,19 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7-alpine"
+      group: Ingress
     - name: cluster_access
       description: "Kubernetes RBAC access level for the service account"
       type: select
