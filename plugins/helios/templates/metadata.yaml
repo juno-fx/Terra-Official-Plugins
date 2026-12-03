@@ -19,19 +19,19 @@ data:
       type: string
       required: true
       default: "junoinnovations"
-      group: Helios Image Settings
+      group: Image Settings
     - name: repo
       description: "Repository to pull the image from"
       type: string
       required: true
       default: "helios"
-      group: Helios Image Settings
+      group: Image Settings
     - name: tag
       description: "Tag to pull the image from"
       type: string
       required: true
       default: "unstable-rocky-9"
-      group: Helios Image Settings
+      group: Image Settings
     - name: enableAPI
       description: "Enable system-to-system communication"
       type: boolean

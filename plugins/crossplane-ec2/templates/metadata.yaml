@@ -19,6 +19,7 @@ data:
       description: List of AWS security group ids
       required: true
       type: list
+      group: Networking
       fields:
         - name: id
           description: Security group id
@@ -28,6 +29,7 @@ data:
       description: List of block device mappings for the EC2 instance
       required: true
       type: list
+      group: Storage Settings
       fields:
         - name: mount_path
           description: Mount path for the block device (e.g. /dev/sdx)
@@ -41,6 +43,7 @@ data:
       description: AWS Subnet ID
       required: true
       type: string
+      group: Networking
     - name: instance_type
       description: AWS EC2 instance type (e.g. t3.micro)
       required: true
@@ -51,11 +54,13 @@ data:
       type: boolean
       default: true
       required: true
+      group: Storage Settings
     - name: access
       description: "How users reach the instance. public: directly at its public address. vpn: directly at its private IP, for users on a VPN, Direct Connect or peered network. load_balancer_internal: through a private AWS NLB, for users on a VPN or peered network who can't reach the instance directly. load_balancer_public: through a public AWS NLB, for users on the internet when the instance has no public address. The public NLB accepts connections from any IP address"
       type: select
       required: true
       default: public
+      group: Networking
       options:
         - public
         - vpn
@@ -65,6 +70,7 @@ data:
       description: "TCP ports to expose from the instance (e.g. 22 for SSH, 3389 for RDP, 8443 for NICE DCV). The instance's security groups must allow them. Fixed at launch"
       required: false
       type: list
+      group: Networking
       fields:
         - name: port
           description: TCP port the application listens on inside the instance
@@ -75,10 +81,12 @@ data:
       description: AWS Region
       required: true
       type: string
+      group: AWS Settings
     - name: provider_config_ref
       description: Name of the providerConfig for connecting to AWS
       required: true
       type: string
+      group: AWS Settings
       default: "aws-provider-argocd-provider-config"
     - name: iam_instance_profile
       description: >-
@@ -87,3 +95,4 @@ data:
         reading the DCV license from S3.
       required: false
       type: string
+      group: AWS Settings
