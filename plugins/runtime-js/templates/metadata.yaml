@@ -17,40 +17,48 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Image Settings
     - name: repo
       description: "Image repository"
       type: string
       required: true
       default: "node"
+      group: Image Settings
     - name: tag
       description: "Image tag"
       type: string
       required: true
       default: "24"
+      group: Image Settings
     - name: git_url
       description: "Git repository URL to clone (leave empty when using source_path). WARNING: any credential embedded in this URL is stored in plaintext in the pod spec and in the workload record, and is readable by anyone with namespace-level read access. Use only short-lived, read-only, single-repository tokens."
       type: string
       required: false
       default: ""
+      group: Source and Build
     - name: git_ref
       description: "Git reference (branch, tag, commit)"
       type: string
       required: false
       default: "main"
+      group: Source and Build
     - name: source_path
       description: "Path to existing code on disk (alternative to git clone)"
       type: string
       required: false
+      group: Source and Build
     - name: build_command
       description: "Build command (e.g. npm install)"
       type: string
       required: false
       default: "npm install"
+      group: Source and Build
     - name: run_command
       description: "Command to launch your application"
       type: string
       required: true
       default: "node main.js"
+      group: Source and Build
     - name: port
       description: "Application port"
       type: int
@@ -70,15 +78,18 @@ data:
       description: "Domain the application is published under when network_mode is ingress-noauth. The workload is served at <workload name>.<domain>. Needs the Certificate Manager and Certificate Issuer plugins for TLS, and the ExternalDNS plugin or a wildcard DNS record"
       type: string
       required: false
+      group: Custom Domain
     - name: tls_issuer
       description: "cert-manager ClusterIssuer used to obtain the certificate for that domain, for example letsencrypt-prod"
       type: string
       required: false
+      group: Custom Domain
     - name: publish_dns
       description: "Annotate the route so the ExternalDNS plugin creates the DNS record for that domain"
       type: boolean
       required: false
       default: false
+      group: Custom Domain
     - name: gpu
       description: "Attach a GPU"
       type: boolean
@@ -88,13 +99,16 @@ data:
       type: string
       required: true
       default: "docker.io"
+      group: Ingress
     - name: nginx_repo
       description: "Repository to pull the nginx sidecar image from"
       type: string
       required: true
       default: "nginx"
+      group: Ingress
     - name: nginx_tag
       description: "Tag to pull the nginx sidecar image from"
       type: string
       required: true
       default: "1.30.7"
+      group: Ingress
