@@ -1,5 +1,15 @@
 # configuration
+# The Genesis host — Grafana is served under a sub path of it so the Genesis login reaches the
+# auth sidecar.
 host:
 path: /
 username: admin
 password: admin
+# IngressClass for the Grafana route. Empty falls back to nginx.
+# "default" omits ingressClassName and uses the cluster's default IngressClass.
+ingressClass: ""
+
+# nginx auth sidecar image (runs in the Grafana pod) — pinned; bump deliberately.
+nginx_registry: "docker.io"
+nginx_repo: "nginx"
+nginx_tag: "1.30.7-alpine"

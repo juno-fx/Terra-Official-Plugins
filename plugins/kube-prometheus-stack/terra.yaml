@@ -17,8 +17,32 @@ fields:
     description: Admin password
     required: true
   - name: host
-    description: Connection URL. i.e. `grafana.example.com`. Keep in mind you must set up a DNS record for this host to point to your cluster's ingress controller.
+    description: The DNS name of your Genesis host. Grafana must share it — the Genesis login is only sent to this host, so a separate hostname rejects every user.
     required: true
   - name: path
-    description: Connection URL sub path. i.e. `grafana.example.com/my/path/grafana`.
-    required: false
+    description: Sub path Grafana is served under on the Genesis host, i.e. `/grafana`. Must not be `/` (that is Genesis itself) and should not end in a slash.
+    required: true
+    default: /grafana
+  - name: ingressClass
+    description: IngressClass for the Grafana route — use the same class as your Genesis ingress (e.g. `nginx`, `traefik`). Use `default` to rely on the cluster's default IngressClass.
+    required: true
+    default: nginx
+    type: string
+  - name: nginx_registry
+    description: Registry to pull the nginx auth proxy image from. Point this at your mirror in air-gapped clusters.
+    required: true
+    default: docker.io
+    type: string
+    group: Nginx Proxy
+  - name: nginx_repo
+    description: Repository to pull the nginx auth proxy image from.
+    required: true
+    default: nginx
+    type: string
+    group: Nginx Proxy
+  - name: nginx_tag
+    description: Tag to pull the nginx auth proxy image from.
+    required: true
+    default: 1.30.7-alpine
+    type: string
+    group: Nginx Proxy

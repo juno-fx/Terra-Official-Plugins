@@ -1,3 +1,6 @@
+{{- $nginxConf := tpl (.Files.Get "files/nginx/nginx.conf") . }}
+{{- /* ingressClass: empty falls back to nginx; "default" omits ingressClassName. */}}
+{{- $class := .Values.ingressClass | default "nginx" }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -35,18 +38,72 @@ spec:
                 serve_from_sub_path: true
             adminUser: {{ .Values.username }}
             adminPassword: {{ .Values.password }}
+            # nginx auth sidecar (files/nginx/nginx.conf). The Service targets the sidecar, so every
+            # caller of prometheus-grafana is checked against the Genesis login; Grafana itself still
+            # listens on 3000 and the sidecar reaches it on 127.0.0.1.
+            #
+            # The chart's Service always targets the named port "grafana", and service.targetPort
+            # sets that port's number on the grafana container. Pointing it at 8080 sends Service
+            # traffic to the sidecar (the pod shares one network namespace); Grafana's own port is
+            # unaffected because the chart never sets grafana.ini http_port from it.
+            service:
+              targetPort: 8080
+            # The default probes use the "grafana" named port, which is now the sidecar. Probe
+            # Grafana directly instead.
+            readinessProbe:
+              httpGet:
+                port: 3000
+            livenessProbe:
+              httpGet:
+                port: 3000
+            podAnnotations:
+              # Roll Grafana when the sidecar config changes.
+              checksum/nginx: {{ $nginxConf | sha256sum }}
+            extraContainers: |
+              - name: nginx
+                image: "{{ .Values.nginx_registry }}/{{ .Values.nginx_repo }}:{{ .Values.nginx_tag }}"
+                imagePullPolicy: IfNotPresent
+                # No ports block: 8080 is already declared on the grafana container as the
+                # "grafana" named port (see service.targetPort above), and nginx listens on it.
+                readinessProbe:
+                  tcpSocket:
+                    port: 8080
+                livenessProbe:
+                  tcpSocket:
+                    port: 8080
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+                volumeMounts:
+                  - name: nginx
+                    mountPath: /etc/nginx/nginx.conf
+                    subPath: nginx.conf
+            extraContainerVolumes:
+              - name: nginx
+                configMap:
+                  name: prometheus-grafana-nginx
+            # Plain, controller-agnostic Ingress: auth lives in the sidecar, not in annotations.
+            # Kept as the chart's own Ingress so upgrades update it in place.
             ingress:
-              ingressClassName: nginx
               enabled: true
-              annotations:
-                nginx.ingress.kubernetes.io/auth-url: "http://genesis.{{ .Release.Namespace }}.svc.cluster.local:3000/api/auth-service/{{ .Release.Name }}/"
-                nginx.ingress.kubernetes.io/auth-signin: /unauthorized/
-              path: {{ .Values.path }}
+              {{- if ne $class "default" }}
+              ingressClassName: {{ $class }}
+              {{- end }}
+              path: {{ .Values.path | default "/" }}
               hosts:
                 - {{ .Values.host }}
           alertmanager:
             enabled: false
           extraManifests:
+            - apiVersion: v1
+              kind: ConfigMap
+              metadata:
+                name: prometheus-grafana-nginx
+                namespace: prometheus
+              data:
+                nginx.conf: |
+{{ $nginxConf | indent 18 }}
             - apiVersion: monitoring.coreos.com/v1
               kind: ServiceMonitor
               metadata:

@@ -19,12 +19,14 @@ The Kubernetes Prometheus Stack deploys the full Prometheus monitoring ecosystem
 
 **Cluster Service** — Installed once per cluster by an administrator. Once active, Prometheus begins collecting metrics from the entire cluster and Grafana is immediately available at the configured URL — no per-project installation needed.
 
+**Access and authentication** — The ingress routes `<host><path>` to an nginx sidecar in the Grafana pod, which checks the user's Genesis login before forwarding the request to Grafana. Because authentication happens in the sidecar rather than through ingress-controller annotations, it works the same with any ingress controller (ingress-nginx, Traefik, etc.). Grafana runs with anonymous access enabled, so the sidecar is the gate for the Grafana UI. The Grafana Service also targets the sidecar, so in-cluster callers pass the same check.
+
 ---
 
 ## Prerequisites
 
-- A DNS record pointing to your cluster's ingress controller for the Grafana host
-- An nginx ingress controller configured in the cluster
+- Grafana is served under a sub path of your Genesis host, so no extra DNS record is needed
+- The ingress controller that serves Genesis (ingress-nginx, Traefik, etc.)
 - Sufficient cluster resources — Prometheus and its components have non-trivial memory requirements in larger clusters
 
 ---
@@ -47,8 +49,12 @@ The Kubernetes Prometheus Stack deploys the full Prometheus monitoring ecosystem
 |-------|---------|
 | `username` | **string** · Required<br>Grafana admin username |
 | `password` | **string** · Required<br>Grafana admin password |
-| `host` | **string** · Required<br>Hostname for the Grafana dashboard (e.g. `grafana.example.com`). A DNS record pointing to your cluster's ingress must exist. |
-| `path` | **string** · Optional<br>URL sub-path for Grafana (e.g. `/grafana`) if serving under a sub-path |
+| `host` | **string** · Required<br>The DNS name of your Genesis host. Grafana must share it — the Genesis login is only sent to this host, so a separate hostname rejects every user |
+| `path` | **string** · Required · Default: `/grafana`<br>Sub path Grafana is served under on the Genesis host. Must not be `/` (that is Genesis itself) and should not end in a slash |
+| `ingressClass` | **string** · Optional · Default: `nginx`<br>IngressClass for the Grafana route — use the same class as your Genesis ingress (e.g. `traefik`). Set `default` to use the cluster's default IngressClass |
+| `nginx_registry` | **string** · Required · Default: `docker.io`<br>Registry for the nginx auth proxy image — point this at your mirror in air-gapped clusters |
+| `nginx_repo` | **string** · Required · Default: `nginx`<br>nginx auth proxy image repository |
+| `nginx_tag` | **string** · Required · Default: `1.30.7-alpine`<br>nginx auth proxy image tag |
 
 ---
 
@@ -82,3 +88,4 @@ We recommend the ConfigMap approach, as it's simpler to manage and more robust f
 - Prometheus scrapes metrics from all namespaces and includes pre-built Kubernetes dashboards for nodes, pods, deployments, and cluster health
 - Alertmanager can be configured within Grafana to send alerts to Slack, PagerDuty, email, and other destinations
 - This is a resource-intensive stack — monitor cluster node capacity before installing on smaller clusters
+- If `ingressClass` doesn't match a controller in the cluster, the route is never served and Grafana returns 404
