@@ -1,6 +1,8 @@
 # configuration
+# The Genesis host — Grafana is served under a sub path of it so the Genesis login reaches the
+# auth sidecar. path must not be "/" (Genesis itself owns it).
 host:
-path: /
+path: /grafana
 username: admin
 password: admin
 # IngressClass for the Grafana route. Empty falls back to nginx.

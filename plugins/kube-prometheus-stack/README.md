@@ -25,8 +25,8 @@ The Kubernetes Prometheus Stack deploys the full Prometheus monitoring ecosystem
 
 ## Prerequisites
 
-- A DNS record pointing to your cluster's ingress controller for the Grafana host
-- An ingress controller serving the Grafana host (ingress-nginx, Traefik, etc.)
+- Grafana is served under a sub path of your Genesis host, so no extra DNS record is needed
+- The ingress controller that serves Genesis (ingress-nginx, Traefik, etc.)
 - Sufficient cluster resources — Prometheus and its components have non-trivial memory requirements in larger clusters
 
 ---
@@ -49,8 +49,8 @@ The Kubernetes Prometheus Stack deploys the full Prometheus monitoring ecosystem
 |-------|---------|
 | `username` | **string** · Required<br>Grafana admin username |
 | `password` | **string** · Required<br>Grafana admin password |
-| `host` | **string** · Required<br>Hostname for the Grafana dashboard (e.g. `grafana.example.com`). A DNS record pointing to your cluster's ingress must exist. |
-| `path` | **string** · Optional<br>URL sub-path for Grafana (e.g. `/grafana`) if serving under a sub-path |
+| `host` | **string** · Required<br>The DNS name of your Genesis host. Grafana must share it — the Genesis login is only sent to this host, so a separate hostname rejects every user |
+| `path` | **string** · Required · Default: `/grafana`<br>Sub path Grafana is served under on the Genesis host. Must not be `/` (that is Genesis itself) and should not end in a slash |
 | `ingressClass` | **string** · Optional · Default: `nginx`<br>IngressClass for the Grafana route — use the same class as your Genesis ingress (e.g. `traefik`). Set `default` to use the cluster's default IngressClass |
 | `nginx_registry` | **string** · Required · Default: `docker.io`<br>Registry for the nginx auth proxy image — point this at your mirror in air-gapped clusters |
 | `nginx_repo` | **string** · Required · Default: `nginx`<br>nginx auth proxy image repository |
