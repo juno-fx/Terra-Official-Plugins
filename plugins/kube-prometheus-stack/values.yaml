@@ -3,3 +3,11 @@ host:
 path: /
 username: admin
 password: admin
+# IngressClass for the Grafana route. Empty falls back to nginx.
+# "default" omits ingressClassName and uses the cluster's default IngressClass.
+ingressClass: ""
+
+# nginx auth sidecar image (runs in the Grafana pod) — pinned; bump deliberately.
+nginx_registry: "docker.io"
+nginx_repo: "nginx"
+nginx_tag: "1.30.7-alpine"
