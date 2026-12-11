@@ -79,6 +79,9 @@ spec:
                 volumeMounts:
                   - name: home
                     mountPath: /home
+                    {{- if .Values.home_subpath }}
+                    subPath: {{ .Values.home_subpath | quote }}
+                    {{- end }}
                 {{- end }}
               {{- if gt (int .Values.worker_gpus) 0 }}
               extraConfMap:
@@ -119,6 +122,9 @@ spec:
                   # Same shared home the compute nodes mount, at the same path.
                   - name: home
                     mountPath: /home
+                    {{- if .Values.home_subpath }}
+                    subPath: {{ .Values.home_subpath | quote }}
+                    {{- end }}
                   {{- end }}
                   {{- if .Values.ldap_ca_secret }}
                   # Trust a private/self-signed LDAP CA, so sssd.conf can use
