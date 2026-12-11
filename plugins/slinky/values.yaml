@@ -33,3 +33,5 @@ ldap_ca_secret: ""
 
 # Optional RWX PVC mounted at /home on the login node and all compute nodes.
 home_pvc: ""
+# Optional directory inside home_pvc to mount at /home instead of the PVC root.
+home_subpath: ""

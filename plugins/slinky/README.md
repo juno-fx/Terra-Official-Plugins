@@ -270,6 +270,7 @@ connects to; it is `ClusterIP` by default, so nothing is exposed outside the clu
 | `ldap_ca_secret` | **string** · Optional · *(no default)*<br>Secret in `cluster_namespace` holding your LDAP CA under key `ca.crt`, mounted at `/etc/ssl/ldap-ca/ca.crt`. Use this for a private or self-signed certificate — with it, verification stays on (`reqcert = demand`) |
 | `sssd_secret` | **string** · **Required** · *(no default)*<br>Name of a Secret in `cluster_namespace` holding `sssd.conf`. **Create it before installing** — see [Prerequisites](#prerequisites). Without it no one can log in |
 | `home_pvc` | **string** · Optional · *(no default)*<br>Name of a **ReadWriteMany** PVC in `cluster_namespace`, mounted at `/home` on the login node and every compute node. Without it a batch job writes its output on whichever compute node ran it, where you cannot read it — see [Home directories](#home-directories) |
+| `home_subpath` | **string** · Optional · *(no default)*<br>Directory inside `home_pvc` to mount at `/home` instead of the PVC root — e.g. `home` when users live at `<volume>/home/<user>`. Ignored without `home_pvc` |
 
 ---
 
@@ -447,6 +448,9 @@ kubectl exec -n slurm deploy/slurm-login-slinky -- getent passwd <user>
 SSSD resolves users; it does not create their home directories. Point `home_pvc` at the **ReadWriteMany** PVC backing
 your existing home export and the directories are already there. It is mounted at `/home` on the login node *and* on
 every compute node, which is also what makes a batch job's output readable afterwards.
+
+If the user directories sit in a subfolder of the volume (`<volume>/home/<user>` rather than `<volume>/<user>`), set
+`home_subpath` to that folder (`home`) so it, not the volume root, is what appears at `/home`.
 
 Without `home_pvc`, `/home` is the login pod's ephemeral filesystem — lost on restart, invisible to jobs.
 

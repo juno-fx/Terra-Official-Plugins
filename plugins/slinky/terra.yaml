@@ -32,6 +32,7 @@ fields:
     required: false
     type: boolean
     default: true
+    group: Operator
   - name: install_operator
     description: |
       Install the slurm-operator controller and webhook into the "slinky" namespace. The operator is a
@@ -40,6 +41,7 @@ fields:
     required: false
     type: boolean
     default: true
+    group: Operator
   - name: cluster_namespace
     description: Namespace the Slurm cluster is deployed into. Use a distinct value per Slurm cluster.
     required: true
@@ -50,16 +52,19 @@ fields:
     required: false
     type: int
     default: 2
+    group: Compute Nodes
   - name: worker_cpu
     description: CPU request and limit per compute node, in Kubernetes quantity format (e.g. "2", "500m"). This is what Slurm sees as the node's CPU count.
     required: false
     type: string
     default: "2"
+    group: Compute Nodes
   - name: worker_memory
     description: Memory request and limit per compute node, in Kubernetes quantity format (e.g. "4Gi"). This is what Slurm sees as the node's RealMemory.
     required: false
     type: string
     default: 4Gi
+    group: Compute Nodes
   - name: worker_gpus
     description: |
       NVIDIA GPUs to attach to each compute node. Set to 0 for a CPU-only cluster. Any value above 0
@@ -67,10 +72,12 @@ fields:
     required: false
     type: int
     default: 0
+    group: Compute Nodes
   - name: storage_class
     description: StorageClass for the controller's slurmctld state-save volume. Leave empty to use the cluster default StorageClass.
     required: false
     type: string
+    group: Storage Settings
   - name: login_service_type
     description: |
       Service type used to expose the login node's SSH port. ClusterIP is enough when users reach
@@ -84,6 +91,7 @@ fields:
       - ClusterIP
       - LoadBalancer
       - NodePort
+    group: Login Node
   - name: login_ssh_public_key
     description: |
       An SSH public key granted root access to the login node, e.g. the contents of your ~/.ssh/id_ed25519.pub.
@@ -91,6 +99,7 @@ fields:
       password, so this does not grant access through the browser terminal. Set sssd_secret for that.
     required: false
     type: string
+    group: Login Node
   - name: accounting_enabled
     description: |
       Deploy slurmdbd for job accounting (sacct, fairshare, QoS). A MariaDB database is deployed
@@ -98,6 +107,7 @@ fields:
     required: false
     type: boolean
     default: false
+    group: Accounting
   - name: accounting_db_secret
     description: |
       Name of a Secret in cluster_namespace holding the accounting database password under the key
@@ -109,6 +119,7 @@ fields:
       once: changing it later will not update the credential already stored inside the database.
     required: false
     type: string
+    group: Accounting
   - name: sssd_secret
     description: |
       Name of a Secret in cluster_namespace holding an sssd.conf under the key "sssd.conf", used by the
@@ -119,6 +130,7 @@ fields:
       only local accounts and no one can log in.
     required: true
     type: string
+    group: Identity
   - name: ldap_ca_secret
     description: |
       Optional. Name of a Secret in cluster_namespace holding the CA certificate that signed your LDAP
@@ -133,6 +145,7 @@ fields:
       by a publicly trusted CA - the login image already trusts those.
     required: false
     type: string
+    group: Identity
   - name: home_pvc
     description: |
       Optional. Name of a ReadWriteMany PersistentVolumeClaim in cluster_namespace, mounted at /home on
@@ -145,3 +158,14 @@ fields:
       The PVC must be RWX (many nodes mount it at once) and must already exist.
     required: false
     type: string
+    group: Storage Settings
+  - name: home_subpath
+    description: |
+      Optional. Directory inside home_pvc to mount at /home, instead of the PVC's root. Ignored when
+      home_pvc is empty.
+
+      Set this when the user home directories sit in a subfolder of the volume, e.g. "home" when they
+      live at <volume>/home/<user>. Leave empty to mount the whole PVC.
+    required: false
+    type: string
+    group: Storage Settings
