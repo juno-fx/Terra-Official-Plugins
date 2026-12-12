@@ -15,6 +15,7 @@ rheaMemory: 100Mi
 rheaCpuLimit: 350m
 rheaMemoryLimit: 250Mi
 gpu: false
+gpu_operator: "nvidia"
 enableAPI: false
 publicAccess: false
 dcvLoadBalancer: false
