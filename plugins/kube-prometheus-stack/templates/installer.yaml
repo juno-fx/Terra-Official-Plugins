@@ -127,7 +127,7 @@ spec:
                       - ReadWriteOnce
                     resources:
                       requests:
-                        storage: {{ .Values.prometheusStorageSize | default "25Gi" | quote }}
+                        storage: {{ .Values.prometheusStorageSize | default "30Gi" | quote }}
           {{- end }}
           alertmanager:
             enabled: false

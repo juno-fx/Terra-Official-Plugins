@@ -13,7 +13,7 @@ ingressClass: ""
 persistentStorage: false
 # StorageClasses for the PVCs. Empty uses the cluster's default StorageClass.
 prometheusStorageClass: ""
-prometheusStorageSize: 25Gi
+prometheusStorageSize: 30Gi
 grafanaStorageClass: ""
 grafanaStorageSize: 5Gi
 

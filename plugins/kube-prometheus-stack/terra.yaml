@@ -40,9 +40,9 @@ fields:
     type: string
     group: Storage Settings
   - name: prometheusStorageSize
-    description: Size of the Prometheus metrics volume (e.g. `25Gi`). Only used when persistent storage is on. Once the volume exists, changing this does not resize it.
+    description: Size of the Prometheus metrics volume (e.g. `30Gi`). Only used when persistent storage is on. Once the volume exists, changing this does not resize it.
     required: false
-    default: 25Gi
+    default: 30Gi
     type: string
     group: Storage Settings
   - name: grafanaStorageClass
