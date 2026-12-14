@@ -49,11 +49,16 @@ spec:
               accessModes:
                 - ReadWriteOnce
               size: {{ .Values.grafanaStorageSize | default "5Gi" | quote }}
-            # A ReadWriteOnce volume attaches to one node at a time. RollingUpdate starts the new
-            # pod before stopping the old one, so a rollout onto another node waits forever on the
-            # attach. Recreate stops the old pod first.
+            # A ReadWriteOnce volume attaches to one node at a time. The default rollout starts the
+            # new pod before stopping the old one, so a rollout onto another node waits forever on
+            # the attach. maxSurge 0 stops the old pod first. Kept as RollingUpdate rather than
+            # Recreate: switching type on a live Deployment is rejected, because the API server's
+            # defaulted rollingUpdate block is not removed by server-side apply.
             deploymentStrategy:
-              type: Recreate
+              type: RollingUpdate
+              rollingUpdate:
+                maxSurge: 0
+                maxUnavailable: 1
             {{- end }}
             adminUser: {{ .Values.username }}
             adminPassword: {{ .Values.password }}
