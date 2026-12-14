@@ -74,6 +74,21 @@ Neither volume is needed for the built-in Kubernetes and Juno dashboards, the Pr
 
 Turning persistent storage on for an existing install replaces the temporary storage once, so metrics and Grafana UI changes made up to then are lost; they persist from then on. With persistent storage on, Grafana is updated by stopping the old pod before starting the new one, so a volume that only attaches to one node at a time is never needed by two pods at once — expect a short outage on Grafana updates.
 
+#### Uninstalling
+
+With persistent storage on, uninstalling the plugin treats the two volumes differently:
+
+- **Grafana's volume is deleted.** It is part of the plugin, so it is removed with everything else. If its StorageClass's reclaim policy is `Delete` (the default for most classes, including Longhorn), dashboards and other changes made in the Grafana UI are gone for good.
+- **Prometheus's volume is kept.** The Prometheus operator creates it outside the plugin and does not delete it, so the volume and its metrics stay in the `prometheus` namespace, which is also left in place.
+
+If the plugin is reinstalled with persistent storage on, Prometheus finds the kept volume and reuses it, with its old metrics and its original StorageClass and size, whatever the new install sets. Grafana starts with an empty database.
+
+To remove Prometheus's data completely, delete the kept volume after uninstalling:
+
+```bash
+kubectl -n prometheus delete pvc prometheus-prometheus-kube-prometheus-prometheus-db-prometheus-prometheus-kube-prometheus-prometheus-0
+```
+
 ---
 
 ## Juno Metrics Gatherer
