@@ -9,6 +9,7 @@ tags:
   - alertmanager
   - cluster-level
   - dashboard
+editable: true
 fields:
   - name: username
     description: Admin username
