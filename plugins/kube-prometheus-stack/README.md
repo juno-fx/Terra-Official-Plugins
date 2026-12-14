@@ -52,7 +52,7 @@ The Kubernetes Prometheus Stack deploys the full Prometheus monitoring ecosystem
 | `host` | **string** · Required<br>The DNS name of your Genesis host. Grafana must share it — the Genesis login is only sent to this host, so a separate hostname rejects every user |
 | `path` | **string** · Required · Default: `/grafana`<br>Sub path Grafana is served under on the Genesis host. Must not be `/` (that is Genesis itself) and should not end in a slash |
 | `ingressClass` | **string** · Optional · Default: `nginx`<br>IngressClass for the Grafana route — use the same class as your Genesis ingress (e.g. `traefik`). Set `default` to use the cluster's default IngressClass |
-| `persistentStorage` | **boolean** · Required<br>Keep Prometheus metrics and Grafana's database on persistent volumes so they survive pod restarts. When off, both use temporary pod storage that is lost on every restart |
+| `persistentStorage` | **boolean** · Required · Default: `false`<br>Keep Prometheus metrics and Grafana's database on persistent volumes so they survive pod restarts. When off, both use temporary pod storage that is lost on every restart |
 | `prometheusStorageClass` | **string** · Optional<br>StorageClass for the Prometheus metrics volume. Leave empty to use the cluster's default StorageClass. Only used when `persistentStorage` is on |
 | `prometheusStorageSize` | **string** · Optional · Default: `25Gi`<br>Size of the Prometheus metrics volume. Only used when `persistentStorage` is on. Once the volume exists, changing this does not resize it — expand the PVC directly if your StorageClass allows volume expansion |
 | `grafanaStorageClass` | **string** · Optional<br>StorageClass for the Grafana volume. Leave empty to use the cluster's default StorageClass. Only used when `persistentStorage` is on |
@@ -63,7 +63,7 @@ The Kubernetes Prometheus Stack deploys the full Prometheus monitoring ecosystem
 
 ### Persistent Storage
 
-Turning on `persistentStorage` gives Prometheus and Grafana a persistent volume each. The install form asks for it explicitly; installs upgraded from a version without it keep it off. Each volume's StorageClass and size can be set separately. An empty StorageClass uses the cluster's default, so the cluster needs a default StorageClass unless both are set — without one, Prometheus and Grafana stay Pending.
+Turning on `persistentStorage` gives Prometheus and Grafana a persistent volume each. It is off by default, including on installs upgraded from a version without it. Each volume's StorageClass and size can be set separately. An empty StorageClass uses the cluster's default, so the cluster needs a default StorageClass unless both are set — without one, Prometheus and Grafana stay Pending.
 
 | Volume | Persists | Lost on pod restart without it |
 |--------|----------|--------------------------------|

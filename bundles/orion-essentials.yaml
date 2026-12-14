@@ -29,6 +29,7 @@ fields:
   - name: persistentStorage
     description: Keep Prometheus metrics and Grafana's database on persistent volumes so they survive pod restarts. When off, both use temporary pod storage that is lost on every restart.
     required: true
+    default: false
     type: boolean
     group: Storage Settings
   - name: prometheusStorageClass
