@@ -8,6 +8,14 @@ password: admin
 # IngressClass for the Grafana route. Empty falls back to nginx.
 # "default" omits ingressClassName and uses the cluster's default IngressClass.
 ingressClass: ""
+# Persistent storage for Prometheus metrics and Grafana's database. Off keeps the chart defaults
+# (emptyDir, no PVCs), so existing installs are unchanged on upgrade.
+persistentStorage: false
+# StorageClasses for the PVCs. Empty uses the cluster's default StorageClass.
+prometheusStorageClass: ""
+prometheusStorageSize: 25Gi
+grafanaStorageClass: ""
+grafanaStorageSize: 5Gi
 
 # nginx auth sidecar image (runs in the Grafana pod) — pinned; bump deliberately.
 nginx_registry: "docker.io"

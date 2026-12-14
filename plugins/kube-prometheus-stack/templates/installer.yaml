@@ -36,6 +36,25 @@ spec:
                 domain: {{ .Values.host }}
                 root_url: http://{{ .Values.host }}{{.Values.path}}
                 serve_from_sub_path: true
+            {{- if .Values.persistentStorage }}
+            # Persist grafana.db (UI-created dashboards, users, data sources, alert rules) and
+            # installed plugins. Only rendered when persistentStorage is on, so installs without
+            # it keep the chart default (no PVC).
+            persistence:
+              enabled: true
+              type: pvc
+              {{- with .Values.grafanaStorageClass }}
+              storageClassName: {{ . | quote }}
+              {{- end }}
+              accessModes:
+                - ReadWriteOnce
+              size: {{ .Values.grafanaStorageSize | default "5Gi" | quote }}
+            # A ReadWriteOnce volume attaches to one node at a time. RollingUpdate starts the new
+            # pod before stopping the old one, so a rollout onto another node waits forever on the
+            # attach. Recreate stops the old pod first.
+            deploymentStrategy:
+              type: Recreate
+            {{- end }}
             adminUser: {{ .Values.username }}
             adminPassword: {{ .Values.password }}
             # nginx auth sidecar (files/nginx/nginx.conf). The Service targets the sidecar, so every
@@ -93,6 +112,23 @@ spec:
               path: {{ .Values.path | default "/" }}
               hosts:
                 - {{ .Values.host }}
+          {{- if .Values.persistentStorage }}
+          # Persist Prometheus data. Only rendered when persistentStorage is on, so installs without
+          # it keep the chart default (emptyDir). No storageClassName uses the cluster default.
+          prometheus:
+            prometheusSpec:
+              storageSpec:
+                volumeClaimTemplate:
+                  spec:
+                    {{- with .Values.prometheusStorageClass }}
+                    storageClassName: {{ . | quote }}
+                    {{- end }}
+                    accessModes:
+                      - ReadWriteOnce
+                    resources:
+                      requests:
+                        storage: {{ .Values.prometheusStorageSize | default "25Gi" | quote }}
+          {{- end }}
           alertmanager:
             enabled: false
           extraManifests:

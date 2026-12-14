@@ -52,9 +52,27 @@ The Kubernetes Prometheus Stack deploys the full Prometheus monitoring ecosystem
 | `host` | **string** · Required<br>The DNS name of your Genesis host. Grafana must share it — the Genesis login is only sent to this host, so a separate hostname rejects every user |
 | `path` | **string** · Required · Default: `/grafana`<br>Sub path Grafana is served under on the Genesis host. Must not be `/` (that is Genesis itself) and should not end in a slash |
 | `ingressClass` | **string** · Optional · Default: `nginx`<br>IngressClass for the Grafana route — use the same class as your Genesis ingress (e.g. `traefik`). Set `default` to use the cluster's default IngressClass |
+| `persistentStorage` | **boolean** · Required · Default: `false`<br>Keep Prometheus metrics and Grafana's database on persistent volumes so they survive pod restarts. When off, both use temporary pod storage that is lost on every restart |
+| `prometheusStorageClass` | **string** · Optional<br>StorageClass for the Prometheus metrics volume. Leave empty to use the cluster's default StorageClass. Only used when `persistentStorage` is on |
+| `prometheusStorageSize` | **string** · Optional · Default: `25Gi`<br>Size of the Prometheus metrics volume. Only used when `persistentStorage` is on. Once the volume exists, changing this does not resize it — expand the PVC directly if your StorageClass allows volume expansion |
+| `grafanaStorageClass` | **string** · Optional<br>StorageClass for the Grafana volume. Leave empty to use the cluster's default StorageClass. Only used when `persistentStorage` is on |
+| `grafanaStorageSize` | **string** · Optional · Default: `5Gi`<br>Size of the Grafana volume. Only used when `persistentStorage` is on. Once the volume exists, changing this does not resize it |
 | `nginx_registry` | **string** · Required · Default: `docker.io`<br>Registry for the nginx auth proxy image — point this at your mirror in air-gapped clusters |
 | `nginx_repo` | **string** · Required · Default: `nginx`<br>nginx auth proxy image repository |
 | `nginx_tag` | **string** · Required · Default: `1.30.7-alpine`<br>nginx auth proxy image tag |
+
+### Persistent Storage
+
+Turning on `persistentStorage` gives Prometheus and Grafana a persistent volume each. It is off by default. Each volume's StorageClass and size can be set separately. An empty StorageClass uses the cluster's default, so the cluster needs a default StorageClass unless both are set — without one, Prometheus and Grafana stay Pending.
+
+| Volume | Persists | Lost on pod restart without it |
+|--------|----------|--------------------------------|
+| Prometheus (`prometheusStorageClass`) | Collected metrics — the time-series database behind every Grafana graph, kept for the chart's default 10-day retention | All metric history; graphs start empty again from the restart |
+| Grafana (`grafanaStorageClass`) | Grafana's database (`grafana.db`): dashboards, folders, data sources and alert rules created in the Grafana UI, users, teams and preferences, plus plugins installed from the UI | Everything changed through the Grafana UI |
+
+Neither volume is needed for the built-in Kubernetes and Juno dashboards, the Prometheus data source, or dashboards deployed as ConfigMaps — those are provisioned again on every start. The admin credentials are also reapplied from the install fields.
+
+Turning persistent storage on for an existing install replaces the temporary storage once, so metrics and Grafana UI changes made up to then are lost; they persist from then on. With persistent storage on, Grafana is updated by stopping the old pod before starting the new one, so a volume that only attaches to one node at a time is never needed by two pods at once — expect a short outage on Grafana updates.
 
 ---
 
@@ -74,7 +92,7 @@ Grafana includes a selection of official Kubernetes and Juno dashboards out of t
 
 There are two ways to do this:
 
-- Via the Grafana web interface — build your dashboard directly in Grafana and save it to Grafana's internal SQLite database. If you choose this approach, we recommend backing the database with persistent storage, as you risk losing your dashboards between pod restarts.
+- Via the Grafana web interface — build your dashboard directly in Grafana and save it to Grafana's internal SQLite database. If you choose this approach, turn on `persistentStorage` to back the database with persistent storage, or your dashboards are lost when the pod restarts.
 - Via a ConfigMap — deploy your dashboard definition to your cluster as a ConfigMap and label it grafana_dashboard: "1". Grafana will automatically detect and load it.
 
 We recommend the ConfigMap approach, as it's simpler to manage and more robust for production use.
