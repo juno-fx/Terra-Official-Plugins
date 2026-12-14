@@ -26,6 +26,33 @@ fields:
   - name: password
     description: Grafana Admin password
     required: true
+  - name: persistentStorage
+    description: Keep Prometheus metrics and Grafana's database on persistent volumes so they survive pod restarts. When off, both use temporary pod storage that is lost on every restart.
+    required: true
+    type: boolean
+    group: Storage Settings
+  - name: prometheusStorageClass
+    description: StorageClass for the Prometheus metrics volume. Leave empty to use the cluster's default StorageClass. Only used when persistent storage is on.
+    required: false
+    type: string
+    group: Storage Settings
+  - name: prometheusStorageSize
+    description: Size of the Prometheus metrics volume (e.g. `25Gi`). Only used when persistent storage is on. Once the volume exists, changing this does not resize it.
+    required: false
+    default: 25Gi
+    type: string
+    group: Storage Settings
+  - name: grafanaStorageClass
+    description: StorageClass for the Grafana volume — users, dashboards and data sources created in the Grafana UI, alert rules and installed plugins. Leave empty to use the cluster's default StorageClass. Only used when persistent storage is on.
+    required: false
+    type: string
+    group: Storage Settings
+  - name: grafanaStorageSize
+    description: Size of the Grafana volume (e.g. `5Gi`). Only used when persistent storage is on. Once the volume exists, changing this does not resize it.
+    required: false
+    default: 5Gi
+    type: string
+    group: Storage Settings
 plugins:
   - plugin: Helios
     name: helios-workstations
@@ -40,6 +67,16 @@ plugins:
         reference: username
       password:
         reference: password
+      persistentStorage:
+        reference: persistentStorage
+      prometheusStorageClass:
+        reference: prometheusStorageClass
+      prometheusStorageSize:
+        reference: prometheusStorageSize
+      grafanaStorageClass:
+        reference: grafanaStorageClass
+      grafanaStorageSize:
+        reference: grafanaStorageSize
   - plugin: ArgoCD Dashboard
     name: argocd
     values:
