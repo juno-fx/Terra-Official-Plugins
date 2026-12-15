@@ -20,12 +20,18 @@ Plugins are Helm charts that Terra installs into Kubernetes clusters via ArgoCD 
 
 **Platform component roles:**
 
-| Component | Role |
-|-----------|------|
-| **Terra** | Plugin marketplace — installs plugins as ArgoCD Applications |
-| **ArgoCD** | GitOps engine — syncs Helm charts from this repo into the cluster |
-| **Genesis** | Workload template catalog — reads workload template schemas from ConfigMaps |
-| **Kuiper** | Workload launcher — renders embedded Helm charts at workload launch time |
+| Component | Product it powers | Role |
+|-----------|-------------------|------|
+| **Terra** | Orion Apps | Plugin marketplace — installs plugins as ArgoCD Applications |
+| **ArgoCD** | — | GitOps engine — syncs Helm charts from this repo into the cluster |
+| **Genesis** | Orion Admin | Admin dashboard — lists workload schemas from ConfigMaps; admins create workload templates from them |
+| **Hubble** | Orion Workspaces | Workspace UI — users launch and connect to workloads from workload templates |
+| **Kuiper** | Orion Workspaces | Workload launcher — renders embedded Helm charts at workload launch time |
+
+**Naming in user-facing text** (docs, READMEs, field descriptions): use the product name for what
+people see and do (Orion Apps install form, Orion Admin workload template form, launching in Orion
+Workspaces) and the service name for what happens behind the scenes (Terra syncs, Genesis reads the
+schema, Kuiper renders). `terra.yaml` and the repo name keep "Terra". See `docs/index.md` → Platform names.
 
 All plugins live in `plugins/<plugin-name>/`. Do not create plugins outside this directory.
 
@@ -80,8 +86,10 @@ annotations and finalizers are API-group names, not namespaces — leave those a
 ### 3. Workload Template
 
 A schema plugin consumed by Genesis and Kuiper. Does **not** deploy a running workload at install time.
-Instead, it installs a ConfigMap containing an embedded Helm chart (`scripts/chart/`). Kuiper renders
-this embedded chart at workload launch time using the field values defined in `templates/metadata.yaml`.
+Instead, it installs a **workload schema**: a ConfigMap containing an embedded Helm chart
+(`scripts/chart/`) plus the schema fields defined in `templates/metadata.yaml`. An admin creates a
+**workload template** from the schema in Orion Admin by filling in those fields; users then launch the
+template from Orion Workspaces, and Kuiper renders the embedded chart with the template's values.
 
 **Identifying markers:**
 - `templates/metadata.yaml` has label `kuiper.juno-innovations.com/chart: "{{ .Release.Name }}-scripts-configmap"`
@@ -96,7 +104,7 @@ this embedded chart at workload launch time using the field values defined in `t
 **Install target:** Genesis namespace (`argocd` by default)
 
 **The `workload` tag** — every workload template's `terra.yaml` tags array must include `workload`
-alongside `cluster-level`. The Terra app store uses this tag to drive its workloads filter, so a
+alongside `cluster-level`. Orion Apps (Terra) uses this tag to drive its workloads filter, so a
 workload template without it will not appear when users filter the store by workloads.
 
 **Only workload template plugins may carry this tag.** Do not add it to a namespaced or cluster-level
@@ -227,9 +235,14 @@ from `scripts/chart/` if approaching the limit.
 
 For workload template plugins, `templates/metadata.yaml` defines two things:
 
-1. **Discovery** — the `kuiper.juno-innovations.com/chart` label tells Genesis this is a workload template
-2. **Schema** — the `data.fields:` YAML block defines the parameters shown in the Genesis workload UI,
-   which become Helm values passed to `scripts/chart/` by Kuiper at launch time
+1. **Discovery** — the `kuiper.juno-innovations.com/chart` label tells Genesis to list this plugin as a
+   workload schema in Orion Admin
+2. **Schema** — the `data.fields:` YAML block defines the **workload schema fields** an admin fills in
+   when creating a workload template from the schema in Orion Admin. The values are saved with the
+   template and become Helm values passed to `scripts/chart/` by Kuiper when it is launched
+
+The file name `metadata.yaml` is a convention every plugin here follows; Genesis finds the ConfigMap
+by its label, not its file name.
 
 **Field names in `data.fields:` must exactly match value names in `scripts/chart/values.yaml`.**
 Adding a field without a corresponding value in `values.yaml` will cause Helm template rendering to fail
@@ -244,9 +257,9 @@ These files are always overwritten by `make package` — do not edit them:
 
 ### Rule 5: `terra.yaml` fields are install-time only
 
-Fields in `terra.yaml` are shown to users in the Terra app store **at install time**. They become Helm
-values passed to `templates/` at ArgoCD sync time. They are **not** the same as workload template fields
-in `templates/metadata.yaml`, which are shown at **workload launch time**.
+Fields in `terra.yaml` are shown to users in the Orion Apps install form **at install time**. They become Helm
+values passed to `templates/` at ArgoCD sync time. They are **not** the same as workload schema fields
+in `templates/metadata.yaml`, which an admin fills in **when creating a workload template** in Orion Admin.
 
 ---
 
@@ -349,9 +362,10 @@ Workload manifests applied to cluster
    - `<release>-terra-metadata` ConfigMap — carries the `kuiper.juno-innovations.com/chart` label and `fields:` schema
    - `<release>-scripts-configmap` ConfigMap — carries `packaged_scripts.base64` (the base64 gzip tarball of `scripts/`)
 
-2. **Genesis catalog:** Genesis lists all ConfigMaps in the Genesis namespace with label `kuiper.juno-innovations.com/chart`.
+2. **Workload schema (Genesis → Orion Admin):** Genesis lists all ConfigMaps in the Genesis namespace with
+   label `kuiper.juno-innovations.com/chart` and shows each as a workload schema in Orion Admin.
    For each, it reads:
-   - `data.fields` → the schema presented in the workload creation UI
+   - `data.fields` → the schema fields shown in the Orion Admin workload template form
    - `data.chart` → name of the scripts ConfigMap
    - `data.env_hints`, if present → suggested custom env vars for the auto-injected `env` field (this
      key exists in the ConfigMap for Genesis to consume; whether Genesis's UI currently reads and displays it is
@@ -359,8 +373,12 @@ Workload manifests applied to cluster
      dropdown, admin/Kuiper users see every hint; other users see only entries marked `expose: true`
    - Then fetches that scripts ConfigMap and reads `packaged_scripts.base64`
 
-3. **Workload launch (Kuiper):** User creates a workload in Genesis. Kuiper receives the base64 chart string,
-   decodes it, extracts `scripts/chart/`, runs `helm template` with the user-provided field values,
+3. **Workload template (Orion Admin):** An admin creates a workload template from the schema and fills
+   in its fields. The values are saved with the template; nothing is deployed yet.
+
+4. **Workload launch (Hubble → Kuiper, Orion Workspaces):** A user launches the template from Hubble.
+   Kuiper receives the base64 chart string, decodes it, extracts `scripts/chart/`, runs `helm template`
+   with the template's values (plus any env vars the user adds from Hubble's **Advanced** dropdown),
    and applies the rendered manifests.
 
 ---
@@ -373,19 +391,19 @@ kind: ConfigMap
 metadata:
   name: "{{ .Release.Name }}-terra-metadata"
   labels:
-    # REQUIRED: tells Genesis this is a workload template. Value must point to the scripts ConfigMap.
+    # REQUIRED: lists this plugin as a workload schema in Orion Admin. Value must point to the scripts ConfigMap.
     kuiper.juno-innovations.com/chart: "{{ .Release.Name }}-scripts-configmap"
   annotations:
-    # REQUIRED: workload category shown in Genesis UI and Hubble.
+    # REQUIRED: workload category shown in Orion Admin (Genesis) and Orion Workspaces (Hubble).
     # Valid values: Application | Terminal | Workspace | Server | Virtual Machine
     juno-innovations.com/workload: "Application"
 data:
   # REQUIRED: must match the label value above.
   chart: "{{ .Release.Name }}-scripts-configmap"
-  # Optional: shown in Genesis catalog.
+  # Optional: shown with the schema in Orion Admin.
   description: "Human-readable description"
-  # REQUIRED: schema for the Genesis workload creation form.
-  # Each entry becomes a Helm value passed to scripts/chart/ by Kuiper.
+  # REQUIRED: workload schema fields for the Orion Admin workload template form.
+  # Each entry becomes a Helm value passed to scripts/chart/ by Kuiper at launch.
   fields: |
     - name: registry
       description: "Container registry"
@@ -546,11 +564,11 @@ port instead. `publicAccess` keeps the sidecar and only drops `auth_request`.
 | Property | Required | Description |
 |----------|----------|-------------|
 | `resource_id` | yes | Unique identifier for the plugin (used by Terra internally) |
-| `name` | yes | Display name shown in the Terra app store |
-| `icon` | yes | Icon URL or identifier shown in the Terra app store |
-| `description` | yes | Short description shown in the Terra app store |
-| `category` | yes | Category grouping in the Terra app store |
-| `tags` | yes | List of tags. Include `cluster-level` for cluster-level plugins. Include `workload` **only** for workload template plugins — it drives the Terra app store's workloads filter |
+| `name` | yes | Display name shown in Orion Apps |
+| `icon` | yes | Icon URL or identifier shown in Orion Apps |
+| `description` | yes | Short description shown in Orion Apps |
+| `category` | yes | Category grouping in Orion Apps |
+| `tags` | yes | List of tags. Include `cluster-level` for cluster-level plugins. Include `workload` **only** for workload template plugins — it drives the Orion Apps workloads filter |
 | `fields` | yes | List of install-time field definitions (can be empty `[]`) |
 | `editable` | no | `true` \| `false` — allows users to edit field values after install. Default: `false` |
 | `compatibility` | no | Pip-style platform version constraint string. Terra blocks install if not met. Example: `genesis-deployment>=3.0.2,orion-deployment>=3.1.0` |
@@ -693,14 +711,14 @@ These are written by Kuiper itself at runtime. Do not set them in your Helm char
 | `kuiper.juno-innovations.com/mount-access` | JSON array of Juno usernames or group names permitted to use a mount. Set by Kuiper. |
 | `kuiper.juno-innovations.com/service-provisioned` | Idempotency flag — ExternalName Service for EC2 instance already created. |
 | `kuiper.juno-innovations.com/connection-provisioned` | Idempotency flag — connection annotation for EC2 instance already written. |
-| `kuiper.juno-innovations.com/user-created-datavolume` | Written on DataVolume clones. Used as the label selector for the `dataVolume` field type in Genesis UI. |
+| `kuiper.juno-innovations.com/user-created-datavolume` | Written on DataVolume clones. Used as the label selector for the `dataVolume` field type in Orion Admin. |
 | `juno-innovations.com/kuiper-instance` | **Deprecated.** Legacy ownership label. Migrated to the `kuiper.juno-innovations.com/` prefix automatically on first read. |
 
 ---
 
 ## Field Types Reference
 
-### `terra.yaml` fields (install-time, Terra UI)
+### `terra.yaml` fields (install-time, Orion Apps install form)
 
 | Type | Description | Extra keys |
 |------|-------------|------------|
@@ -709,16 +727,19 @@ These are written by Kuiper itself at runtime. Do not set them in your Helm char
 | `boolean` | True/False toggle | `default` |
 | `select` | Single-choice dropdown | `options: [...]` |
 | `multi` | Multi-choice select | `options: [...]` |
-| `shared-volume` | Shared PVC picker (multiple plugins can share) | — |
-| `exclusive-volume` | Exclusive PVC picker (single plugin only) | — |
+| `shared-volume` | Picker for the workspace's shared (RWX) Orion Admin mounts; value carries `name`, `sub_path`, `container_path`. **Namespaced plugins only** | — |
+| `exclusive-volume` | Picker for the workspace's exclusive (RWO, existing PV) Orion Admin mounts; value carries `name`. **Namespaced plugins only** | — |
 
-### `metadata.yaml` fields (workload launch-time, Genesis UI)
+Cluster-level plugins can't mount workspace PVCs; they take a `string` StorageClass field and create
+their own PVC instead (`concepts/storage.md` A3).
 
-All types above plus:
+### Workload schema fields (`metadata.yaml`, Orion Admin workload template form)
+
+All types above except `shared-volume` / `exclusive-volume`, plus:
 
 | Type | Description | Extra keys |
 |------|-------------|------------|
-| `env` | Environment variable input — auto-injected for all schemas; users set env vars for the workload | — |
+| `env` | Environment variable input — auto-injected for all schemas; set on the workload template in Orion Admin, plus any the launching user adds from Hubble's **Advanced** dropdown | — |
 | `multi-line` | Multi-line text input | — |
 | `list` | Repeatable group of sub-fields. **Cannot nest a `list` inside a `list`.** | `fields: [...]` |
 | `k8sPriority` | K8s PriorityClass picker — queries cluster for available classes | — |
@@ -727,7 +748,7 @@ All types above plus:
 | `k8sServiceAccount` | K8s ServiceAccount picker — queries cluster, returns namespace-mapped dict | — |
 | `dataVolume` | KubeVirt DataVolume picker — only returns DVs with label `kuiper.juno-innovations.com/user-created-datavolume` | — |
 
-### Field groups (`terra.yaml` and `metadata.yaml`)
+### Field groups (`terra.yaml` and workload schema fields)
 
 Any field in either file may carry an optional `group: <name>` key. The form renders each group as a
 collapsible section; ungrouped fields are shown above the groups. A group is collapsed by default when
@@ -744,8 +765,8 @@ layout only — the field `name` is still the Helm value key, so regrouping neve
 - Leave per-launch decisions (project URLs, account keys, `gpu`) ungrouped so they stay at the top.
 - Spell a group identically on every field in it.
 
-Genesis renders `group` on `metadata.yaml` fields from Genesis 6.3.0 / Orion 4.11.0; the Terra install
-form applies the same rules to `terra.yaml` fields. Full reference: `docs/plugin-fields.md#field-groups`.
+Genesis renders `group` on workload schema fields from Genesis 6.3.0 / Orion 4.11.0; the Orion Apps
+install form applies the same rules to `terra.yaml` fields. Full reference: `docs/plugin-fields.md#field-groups`.
 
 ---
 
@@ -775,8 +796,9 @@ form applies the same rules to `terra.yaml` fields. Full reference: `docs/plugin
 | Forgot `make package` after editing `scripts/` | Old behavior in cluster; no error | `make package <plugin>` |
 | `make verify` failing in CI | CI fails with stale package list | `make package` each listed plugin |
 | `fields:` name doesn't match `values.yaml` key | Workload launch fails with Helm error | Align field `name:` with values.yaml key |
-| Missing `kuiper.juno-innovations.com/chart` label | Plugin not visible in Genesis catalog | Add label to `templates/metadata.yaml` |
-| Missing `juno-innovations.com/workload` annotation | Workload not categorized in Hubble | Add annotation to both `metadata.yaml` and `workload.yaml` |
+| Missing `kuiper.juno-innovations.com/chart` label | Schema not listed in Orion Admin | Add label to `templates/metadata.yaml` |
+| Missing `juno-innovations.com/workload` annotation | Not categorized in Orion Admin or Orion Workspaces | Add annotation to both `metadata.yaml` and `workload.yaml` |
+| No `volumes` / `volumeMounts` loop in the workload pod spec | Workload launches but Orion Admin shared mounts (e.g. `/apps`) are missing | Add the loop (`concepts/storage.md` B1) |
 | Scripts directory exceeds 1MiB | ArgoCD sync fails silently | `make check-size`, trim `scripts/` |
 | Hand-editing `packaged-scripts.yaml` | Overwritten next `make package` | Edit `scripts/` instead, then repackage |
 | `env_hints` entry duplicates a platform-set var | Misleading docs — the suggested var is silently shadowed by the platform-set one | Check `concepts/env.md`'s platform-set var table before adding to `metadata.yaml` |
@@ -816,7 +838,7 @@ form applies the same rules to `terra.yaml` fields. Full reference: `docs/plugin
 4. **Namespaced:** add your Kubernetes objects to `templates/resources.yaml` (any valid K8s manifests)
 5. **Cluster-level:** add your Kubernetes objects to `templates/resources.yaml` (ArgoCD `Application` delegating to upstream chart is a common pattern)
 6. **Workload template:**
-   - Edit `terra.yaml` — add `workload` to `tags` so the plugin appears in the app store's workloads filter
+   - Edit `terra.yaml` — add `workload` to `tags` so the plugin appears in the Orion Apps workloads filter
    - Edit `templates/metadata.yaml` — set `description`, tune `fields:`
    - Edit `scripts/chart/values.yaml` — ensure all field names are present as keys
    - Edit `scripts/chart/templates/workload.yaml` — set correct image, app port, probes; set `juno-innovations.com/workload` annotation to match `metadata.yaml`. Keep the scaffold's `nginx` sidecar container for any HTTP workload
@@ -847,7 +869,7 @@ Human-readable docs live in `docs/`. Key pages for workload template authors:
 | `docs/workload-templates.md` | Overview — what workload templates are, full data flow diagram, directory structure, `metadata.yaml` anatomy, `values.yaml` matching, `workload.yaml` conventions, packaging, authoring checklist, common mistakes |
 | `docs/workload-configuration.md` | Configuration reference — field types (links to `plugin-fields.md`), ingress authentication patterns, full Kuiper annotations reference with per-annotation examples, quick-reference table |
 | `docs/workload-guides.md` | Annotated examples — `simple-app` (StatefulSet + Service + Ingress with all plugin-author annotations) and `ec2-workstation` (Crossplane EC2 + `adopt` pattern) |
-| `docs/plugin-fields.md` | Full field type reference for both `terra.yaml` (install-time) and `metadata.yaml` (workload launch-time) fields |
+| `docs/plugin-fields.md` | Full field type reference for both `terra.yaml` (install-time, Orion Apps) and workload schema (`metadata.yaml`, Orion Admin workload template form) fields |
 | `docs/plugin-types.md` | Plugin type comparison, decision tree, identifying markers |
 | `docs/workflow.md` | Contributor workflow — branching, CI, deploy process |
 | `docs/advanced.md` | Packaging internals — how `make package` works, ConfigMap bootstrap |

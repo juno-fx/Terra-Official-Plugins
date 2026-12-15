@@ -4,7 +4,7 @@ site_url: https://docs.juno-innovations.com/Terra-Official-Plugins/
 repo_url: https://github.com/juno-fx/Terra-Official-Plugins
 repo_name: juno-fx/Terra-Official-Plugins
 theme:
-  logo: assets/logos/terra/terra-color-W.png # Will need terra-light.png and terra-dark.png
+  logo: assets/logos/apps/orion-apps-horizontal-color-w.png
   favicon: assets/logos/favicon/terra-icon.ico
   icon:
     repo: fontawesome/brands/github-alt
