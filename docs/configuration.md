@@ -2,8 +2,10 @@
 
 ## terra.yaml
 
-The terra.yaml file is the only Terra-specific addition required. This file defines inputs that the web 
-UI uses to display storage options, connection settings, and configuration parameters.
+The terra.yaml file is the only Terra-specific addition required. This file defines inputs that the
+install form in Orion Apps, powered by the
+[Terra](https://docs.juno-innovations.com/Orion-Documentation/latest/services/terra/) service, uses to
+display storage options, connection settings, and configuration parameters.
 
 ```yaml linenums="1" title="Example terra.yaml structure"
 --8<-- "plugins/deadline10/terra.yaml"
@@ -18,7 +20,7 @@ UI uses to display storage options, connection settings, and configuration param
 | icon        | String           | http(s) link to the icon image                                                                                                                       |
 | description | String           | Brief description of your plugin                                                                                                                     |
 | category    | String           | The world your plugin is a part of                                                                                                                   |
-| tags        | Array of Strings | Tags are used for searching and informing Terra what this Plugin is a part of. This is also where you tag a plugin for only use at the Cluster level |
+| tags        | Array of Strings | Tags are used for searching in Orion Apps and informing Terra what this Plugin is a part of. This is also where you tag a plugin for only use at the Cluster level |
 | fields      | Array of Fields  | The UI fields you would like to have injected into your values.yaml file during install                                                              |
 
 #### Field Metadata
@@ -26,7 +28,7 @@ UI uses to display storage options, connection settings, and configuration param
 | Key         | Type   | Description                                                       |
 |-------------|--------|-------------------------------------------------------------------|
 | name        | String | Key in the values.yaml file this will be mapped to                |
-| description | String | Description that will be displayed to the user in the UI on Terra |
+| description | String | Description that will be displayed to the user in Orion Apps       |
 | required    | String | 'true' or 'false' if this field is required                       |
 | type        | String | The type of field. See below for available options                |
 | default     | string | A default value for a field                                       |
@@ -86,27 +88,77 @@ For most cases, the String type can satisfy your needs. Yaml in general will eva
 can use it for any string value you need to pass to your templates.
 
 !!! note "Boolean Values"
-    We do plan on adding a boolean type in the future, but for now, you can use strings like "true" or "false"
+    For true/false settings, use the `boolean` field type rather than a `"true"`/`"false"` string.
+    See [Plugin Fields](plugin-fields.md#boolean).
 
-### Shared Volume
+## Storage
 
-Shared Volumes are flagged by Genesis to be mounted by all workstations launched in the target project. This means
-Terra can be used to install software to shared volumes that can be run by multiple workstations. This is useful for
-example when you want to install something like an AppImage that can be run by any workstation in the project. This
-means you can keep the software installed only once and all workstations can continue to be small in size.
+Plugins never create the storage a user picks. Storage is set up by an admin on the **Storage** page of
+the [**Orion Admin**](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/intro/) dashboard (see the
+[Orion Admin storage docs](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/storage/)),
+and a plugin only consumes it. Before reading the field types below, it helps to know what Orion Admin
+creates.
 
-Storage volumes are managed upstream by the Genesis Storage system. This means you can request the user select
-the shared volume via dropdown in the UI, and the volume will be passed to you as a value in the `values.yaml` 
-file. While the user does only have to make a single selection, Terra will take all the information about the 
-volume from Genesis and hand it to you. This means you will receive the following structure in your `values.yaml`:
+### How Orion Admin storage works
+
+An admin creates a **mount** in a workspace. Each mount is a Persistent Volume Claim (PVC) in that
+workspace's namespace, and it is one of two kinds:
+
+| Mount kind | Backed by | Access mode | Used by |
+|------------|-----------|-------------|---------|
+| **Shared** | A file share: the Storage NFS or Storage HostPath plugin, or a manual `ReadWriteMany` Persistent Volume. Shared mounts also carry a **container path** (where it appears inside containers) and an optional **sub path** (the directory on the volume to start from) | `ReadWriteMany` | Every workload launched in the workspace by a user in the mount's **Access** groups, plus any plugin that asks for a `shared-volume` |
+| **Exclusive** | Block storage: an existing `ReadWriteOnce` Persistent Volume, such as one from the Storage iSCSI plugin | `ReadWriteOnce` | One pod. Usually a namespaced plugin's database, through an `exclusive-volume` field |
+
+Plugins use storage in two separate ways, depending on the plugin type:
+
+| Plugin type | What storage is for | How | Section |
+|-------------|---------------------|-----|---------|
+| Namespaced or cluster-level | Installing apps onto the shared storage, or giving a service a disk of its own | `shared-volume` / `exclusive-volume` fields (namespaced only), or a StorageClass field and a PVC in the chart | [Plugin storage](#plugin-storage-terrayaml) |
+| Workload template | Making launched workloads pick up the mounts set up in Orion Admin | The `volumes` / `volumeMounts` loop in the embedded chart | [Workload template storage](#workload-template-storage) |
+
+The two meet in the "install once, use everywhere" model. For example, the Firefox plugin uses a
+`shared-volume` field to download its AppImage into the workspace's shared `/apps` mount. Every
+workstation launched in that workspace picks up the `/apps` mount through the loop, so Firefox is
+available in all of them without being baked into any image.
+
+### Plugin storage (`terra.yaml`)
+
+Namespaced and cluster-level plugins choose storage **at install time**, through `terra.yaml` fields.
+There are three cases:
+
+| You need | Use | Plugin type | Example |
+|----------|-----|-------------|---------|
+| To install apps or data onto the workspace's shared storage | A [`shared-volume`](#shared-volume) field | Namespaced | `plugins/firefox/` |
+| A disk for a database, from an Orion Admin exclusive mount | An [`exclusive-volume`](#exclusive-volume) field | Namespaced | `plugins/deadline10/` |
+| A disk for a service, from a StorageClass | A `string` field naming the class, and a PVC in the chart ([StorageClass disk](#storageclass-disk)) | Usually cluster-level | `plugins/simple-ldap/`, `plugins/slinky/` |
+
+`shared-volume` and `exclusive-volume` pick an existing Orion Admin mount, and a mount is a PVC in
+the workspace's namespace. A pod can only mount a PVC in its own namespace, so only namespaced plugins,
+which install into that workspace, can use these fields. Cluster-level plugins install into the Genesis
+namespace or their own namespaces and use a StorageClass field instead.
+
+`shared-volume` and `exclusive-volume` only work in `terra.yaml`. Workload templates can't use them.
+
+#### Shared Volume
+
+A `shared-volume` field shows the user a dropdown of the workspace's **shared** mounts. Use it when the
+plugin writes something that workstations should run or read, such as an AppImage, a render client, or
+a model cache. Install it under the mount's container path, and every workload that mounts the shared
+volumes sees it at the same path.
+
+The user only picks a mount by name. Your chart receives this structure in its values:
 
 ```yaml linenums="1" title="Example my-plugin/values.yaml structure"
 # shared volume schema
-my_shared_volume:  # key that is defined in terra.yaml
-  name: # name of the Persistent Volume Claim
-  sub_path: # any kind of network prefix on a network share for example
-  container_path: # configured container path that is mounted into the workstations
+my_shared_volume:   # key that is defined in terra.yaml
+  name:             # name of the mount's Persistent Volume Claim
+  sub_path:         # directory on the volume the mount starts from (may be empty)
+  container_path:   # where workloads see this mount, e.g. /apps
 ```
+
+Mount the claim at `container_path` with `subPath: sub_path`, the same way [Kuiper](https://docs.juno-innovations.com/Orion-Documentation/latest/kuiper/intro/) mounts it into
+workloads. Your plugin then sees the same files at the same paths a workstation does, so a path such as
+`/apps/firefox` means the same thing in both places.
 
 To use this setup, you can follow these steps:
 
@@ -134,46 +186,69 @@ To use this setup, you can follow these steps:
         default value or an empty string to avoid errors. It also allows many IDEs to auto 
         complete for the values in the templates directory.
 
-3. In your chart's template, you can access this value using Helm's templating. For example by mounting a pod:
+3. In your chart's templates, mount the claim at the mount's container path. Only set `subPath` when
+   the mount has one. This example is an installer Job like the one in `plugins/firefox/`:
 
-    ```yaml linenums="1" title="my-plugin/templates/pod.yaml"
-    apiVersion: v1
-    kind: Pod
+    ```yaml linenums="1" title="my-plugin/templates/installer.yaml"
+    apiVersion: batch/v1
+    kind: Job
     metadata:
-      name: my-pod
+      name: my-installer
     spec:
-      containers:
-        - name: my-container
-          image: my-image
-          volumeMounts:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: installer
+              image: my-image
+              env:
+                # Install under the container path so workstations find it at the same path
+                - name: DESTINATION
+                  value: "{{ .Values.my_shared_volume.container_path }}/my-app"
+              volumeMounts:
+                - name: shared-volume
+                  mountPath: {{ .Values.my_shared_volume.container_path }}
+                  {{- if .Values.my_shared_volume.sub_path }}
+                  subPath: {{ .Values.my_shared_volume.sub_path }}
+                  {{- end }}
+          volumes:
             - name: shared-volume
-              subPath: {{ .Values.my_shared_volume.sub_path | quote }}
-              mountPath: {{ .Values.my_shared_volume.container_path | quote }}
-      volumes:
-        - name: shared-volume
-          persistentVolumeClaim:
-            claimName: {{ .Values.my_shared_volume.name | quote }}
+              persistentVolumeClaim:
+                claimName: {{ .Values.my_shared_volume.name }}
     ```
-   
-### Exclusive Volume
 
-Exclusive Volumes are flagged by Genesis to be mounted by only a single Pod. This is normally used for databases
-or other applications that require exclusive access to the storage. This means Terra can be used to install
-Kubernetes services such as PostgreSQL, MySQL, or MongoDB that require exclusive access to the storage. This extends
-Terra to do far more than install single applications, but also to install entire services that normally would require
-a full Helm chart to be written. This feature alone opens up the world of Kubernetes to Terra users, allowing them
-to install complex services with ease.
+Examples in this repo: `plugins/firefox/` (installs an AppImage) and `plugins/deadline10/` (installs the
+Deadline client and repository).
 
-Storage volumes are managed upstream by the Genesis Storage system. This means you can request the user select
-the exclusive volume via dropdown in the UI, and the volume will be passed to you as a value in the `values.yaml`
-file. While the user does only have to make a single selection, Terra will take all the information about the
-volume from Genesis and hand it to you. This means you will receive the following structure in your `values.yaml`:
+#### Exclusive Volume
+
+An `exclusive-volume` field shows the user a dropdown of the workspace's **exclusive** mounts. These are
+`ReadWriteOnce` block storage volumes: they attach to one node, and only one pod should use them. Use
+this for a database or another service in a namespaced plugin that needs a disk of its own, such as the
+MongoDB database in `plugins/deadline10/`.
+
+The admin creates the exclusive mount in Orion Admin from an existing `ReadWriteOnce` Persistent
+Volume, such as an iSCSI LUN from the [Storage iSCSI](plugins/Storage/storage-iscsi.md) plugin. That
+plugin's volumes use the `Retain` reclaim policy, so the data is kept if the mount is deleted.
+
+If the service should get its disk straight from a StorageClass such as `longhorn` instead, use a
+[StorageClass disk](#storageclass-disk).
+
+Your chart receives the mount's PVC name:
 
 ```yaml linenums="1" title="Example my-plugin/values.yaml structure"
 # exclusive volume schema
 my_exclusive_volume:  # key that is defined in terra.yaml
-  name: # name of the Persistent Volume Claim
+  name:               # name of the mount's Persistent Volume Claim
 ```
+
+An exclusive mount has no container path or sub path. Mount it wherever the service expects its data.
+
+!!! warning "One pod at a time"
+    A `ReadWriteOnce` volume can only be attached to one node. Run the pod that uses it with
+    `replicas: 1`. Use a StatefulSet, or a Deployment with `strategy: type: Recreate`. A Deployment's
+    default rolling update starts the new pod before the old one stops, and the new pod waits forever
+    for a disk that is still attached elsewhere.
 
 To use this setup, you can follow these steps:
 
@@ -199,22 +274,93 @@ To use this setup, you can follow these steps:
         default value or an empty string to avoid errors. It also allows many IDEs to auto 
         complete for the values in the templates directory.
 
-3. In your chart's template, you can access this value using Helm's templating. For example by mounting a pod:
+3. In your chart's templates, mount the claim wherever the service keeps its data:
 
-    ```yaml linenums="1" title="my-plugin/templates/pod.yaml"
-    apiVersion: v1
-    kind: Pod
+    ```yaml linenums="1" title="my-plugin/templates/database.yaml"
+    apiVersion: apps/v1
+    kind: StatefulSet
     metadata:
-      name: my-pod
+      name: my-database
     spec:
-      containers:
-        - name: my-container
-          image: my-image
-          volumeMounts:
-            - name: exclusive-volume
-              mountPath: /data  # or any other path you need
-      volumes:
-        - name: exclusive-volume
-          persistentVolumeClaim:
-            claimName: {{ .Values.my_exclusive_volume.name | quote }}
+      replicas: 1
+      selector:
+        matchLabels:
+          app: my-database
+      template:
+        metadata:
+          labels:
+            app: my-database
+        spec:
+          containers:
+            - name: database
+              image: my-image
+              volumeMounts:
+                - name: data
+                  mountPath: /data  # wherever the service stores its data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ .Values.my_exclusive_volume.name }}
     ```
+
+#### StorageClass disk
+
+When a service needs a disk of its own but doesn't use an Orion Admin mount, let the user name a StorageClass
+and a size, and create the PVC in the chart. This is the usual pattern for cluster-level plugins,
+which can't use `shared-volume` or `exclusive-volume`. On-prem the class is usually `longhorn`, from the
+[Longhorn Storage](plugins/Storage/longhorn.md) plugin. On EKS it is usually `gp3`.
+
+`terra.yaml` has no StorageClass picker, so use a `string` field. Leave it optional and empty means the
+cluster's default StorageClass:
+
+```yaml linenums="1" title="my-plugin/terra.yaml"
+fields:
+  - name: storage_class
+    description: "StorageClass for the data volume. Leave empty to use the cluster default."
+    type: string
+    required: false
+  - name: storage_size
+    description: "Size of the data volume, e.g. 10Gi"
+    type: string
+    required: false
+    default: "10Gi"
+```
+
+```yaml linenums="1" title="my-plugin/templates/pvc.yaml"
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.storage_class }}
+  storageClassName: {{ .Values.storage_class | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.storage_size | quote }}
+```
+
+Mount `claimName: {{ .Release.Name }}-data` in the service's pod, with the same one-pod rules as an
+exclusive volume. If the plugin installs an upstream chart, pass the class into that chart's
+persistence settings instead of creating the PVC yourself. Examples in this repo:
+`plugins/simple-ldap/templates/pvc.yaml` (own PVC) and `plugins/slinky/` (a StatefulSet
+`volumeClaimTemplates` entry for the accounting database, and the class passed to the upstream Slurm
+chart).
+
+### Workload template storage
+
+Workload templates don't pick mounts from a dropdown. The admin has already set up the
+workspace's mounts in Orion Admin, and the workload's job is to **pick them up** when it launches. At
+launch, the workspace's shared mounts are passed to the embedded chart as the `volumes` and
+`volumeMounts` values, and the chart has to add them to its pod.
+
+!!! warning "Without the loop, the workload gets no shared storage"
+    [Kuiper](https://docs.juno-innovations.com/Orion-Documentation/latest/kuiper/intro/) does not add
+    the mounts for you. A workload chart that leaves out the `volumes` /
+    `volumeMounts` loop launches normally but never sees `/apps`, project shares or any other
+    Orion Admin mount, so software installed by a `shared-volume` plugin is missing from the workload.
+
+See [Workload Templates → Storage](workload-templates.md#storage) for the loop and the less common case
+of a workload that needs a private disk of its own for app data.

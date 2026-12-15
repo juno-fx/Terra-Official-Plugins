@@ -36,6 +36,20 @@ Share what you build. Open a pull request to add your installer to the community
 ## Scope
  
 Orion Apps installs onto Orion clusters. Orion is customer-hosted, so apps run on your infrastructure.
+
+## Platform names
+
+Orion's products are each powered by one or more services. These docs use the product name for what
+you see and do, such as the Orion Apps install form or the Orion Admin dashboard. They use the service
+name for what happens behind the scenes, such as Terra syncing a plugin through Argo CD or Kuiper
+launching a workload. File and repository names such as `terra.yaml` and Terra-Official-Plugins keep the
+Terra name.
+
+| Product | Powered by | What it is |
+|---------|------------|------------|
+| [Orion Apps](https://docs.juno-innovations.com/Orion-Documentation/latest/terra/intro/) | [Terra](https://docs.juno-innovations.com/Orion-Documentation/latest/services/terra/) | The app store where plugins from this repository are browsed and installed |
+| [Orion Admin](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/intro/) | [Genesis](https://docs.juno-innovations.com/Orion-Documentation/latest/services/genesis/), with [Terra](https://docs.juno-innovations.com/Orion-Documentation/latest/services/terra/), [Titan](https://docs.juno-innovations.com/Orion-Documentation/latest/titan/intro/) and the [Metrics Gatherer](https://docs.juno-innovations.com/Orion-Documentation/latest/metricsgatherer/intro/) | The admin dashboard for workspaces, storage, workload templates, users and settings |
+| [Orion Workspaces](https://docs.juno-innovations.com/Orion-Documentation/latest/hubble/intro/) | [Hubble](https://docs.juno-innovations.com/Orion-Documentation/latest/services/hubble/) and [Kuiper](https://docs.juno-innovations.com/Orion-Documentation/latest/kuiper/intro/) | Each workspace's interface, where users launch and connect to workloads |
  
 ## Get started
  

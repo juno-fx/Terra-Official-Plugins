@@ -11,12 +11,18 @@ A workload template is a plugin that defines a **reusable workload schema** for 
 
 - **At install time:** Terra installs it as an ArgoCD Application into the Genesis namespace (`argocd` by default). No running
   workload is created. What gets created is a pair of ConfigMaps.
-- **At launch time:** A user opens Genesis, picks a workload type, fills in parameters, and submits.
-  Kuiper reads the stored schema, renders the embedded Helm chart with the user's values, and applies
-  the resulting manifests to the cluster.
+- **At authoring time:** An admin opens
+  [Orion Admin](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/intro/), creates a
+  **workload template** from the schema and fills in its fields. The values are saved with the
+  template. Workloads are not launched from Orion Admin.
+- **At launch time:** A user opens their workspace in
+  [Orion Workspaces](https://docs.juno-innovations.com/Orion-Documentation/latest/hubble/intro/) and
+  launches the template. Hubble, the Orion Workspaces frontend, sends the request to Kuiper, the
+  backend, which renders the embedded Helm chart with the template's values and applies the resulting
+  manifests to the cluster. The user then connects to the running workload from Hubble.
 
-The key insight: **the plugin ships a Helm chart inside a ConfigMap**. Genesis reads the schema from it.
-Kuiper renders it on demand.
+The key insight: **the plugin ships a Helm chart inside a ConfigMap**. Genesis reads the schema from it
+for Orion Admin. Kuiper renders it on demand when a workload is launched.
 
 ---
 
@@ -39,15 +45,15 @@ flowchart TD
         F["&lt;release&gt;-scripts-configmap ConfigMap\n(packaged_scripts.base64)"]
     end
 
-    subgraph CATALOG["Catalog  —  Genesis"]
+    subgraph CATALOG["Authoring  —  Orion Admin (Genesis)"]
         G["Lists ConfigMaps with\nkuiper.juno-innovations.com/chart label"]
-        H["Reads fields: → workload creation UI\nReads packaged_scripts.base64 → stores chart"]
+        H["Admin creates a workload template:\nfields: → template form, values saved with it\npackaged_scripts.base64 → stored chart"]
     end
 
-    subgraph LAUNCH["Launch Time  —  Kuiper"]
-        I["User submits workload form in Genesis"]
+    subgraph LAUNCH["Launch Time  —  Orion Workspaces (Hubble → Kuiper)"]
+        I["User launches the template from Hubble\nKuiper receives the template's values and chart"]
         J["b64decode → tar extract → scripts/chart/"]
-        K["helm template scripts/chart/ -f user-values.yaml"]
+        K["helm template scripts/chart/ -f template-values.yaml"]
         L["kubectl apply rendered manifests"]
     end
 
@@ -94,11 +100,12 @@ See [Ingress Authentication](workload-configuration.md#ingress-authentication) f
 
 This ConfigMap does two jobs:
 
-**1. Discovery** the `kuiper.juno-innovations.com/chart` label tells Genesis to include this plugin
-in the workload catalog.
+**1. Discovery** the `kuiper.juno-innovations.com/chart` label tells Genesis to list this plugin as a
+workload schema in Orion Admin.
 
-**2. Schema** the `data.fields:` block defines what the user sees in the Genesis workload creation form.
-Every field becomes a Helm value passed to `scripts/chart/` by Kuiper.
+**2. Schema** the `data.fields:` block defines the form an admin fills in when creating a workload
+template from the schema in Orion Admin. The values are saved with the template, and when the template
+is launched from Orion Workspaces, Kuiper passes every field to `scripts/chart/` as a Helm value.
 
 ```yaml linenums="1" title="templates/metadata.yaml"
 apiVersion: v1
@@ -106,21 +113,22 @@ kind: ConfigMap
 metadata:
   name: "{{ .Release.Name }}-terra-metadata"
   labels:
-    # REQUIRED: triggers Genesis catalog discovery.
+    # REQUIRED: lists this plugin as a workload schema in Orion Admin.
     # Value MUST point to this plugin's scripts ConfigMap.
     kuiper.juno-innovations.com/chart: "{{ .Release.Name }}-scripts-configmap"
   annotations:
-    # REQUIRED: workload category in Genesis catalog and Hubble running workload display.
+    # REQUIRED: workload category in Orion Admin and in Orion Workspaces.
     # Value can be any string.
-    #   - This copy (metadata.yaml) is read by Genesis to categorize the template in the catalog.
-    #   - A matching copy on the StatefulSet in scripts/chart/templates/ is read by Hubble.
+    #   - This copy (metadata.yaml) is read by Genesis to categorize the schema in Orion Admin.
+    #   - A matching copy on the StatefulSet in scripts/chart/templates/ is read by Hubble
+    #     to categorize the running workload in Orion Workspaces.
     juno-innovations.com/workload: "Application"
 data:
   # REQUIRED: must exactly match the label value above.
   chart: "{{ .Release.Name }}-scripts-configmap"
-  # Optional: shown in the Genesis catalog.
+  # Optional: shown in Orion Admin.
   description: "My workload description"
-  # REQUIRED: schema for the Genesis workload creation form.
+  # REQUIRED: schema for the Orion Admin workload template form.
   # Every name: here must exist as a key in scripts/chart/values.yaml.
   fields: |
     - name: icon
@@ -166,7 +174,7 @@ data:
       required: true
       default: "1.30.7-alpine"
       group: Ingress
-  # Optional: suggested custom environment variables for the launch form.
+  # Optional: suggested custom environment variables, offered at launch in Orion Workspaces.
   env_hints: |
     - name: EXAMPLE_VAR
       description: "What this variable does and when to set it"
@@ -175,7 +183,7 @@ data:
 
 ### Field Groups
 
-Add a `group` key to a field to put it in a collapsible section of the Genesis form. Ungrouped fields
+Add a `group` key to a field to put it in a collapsible section of the Orion Admin workload template form. Ungrouped fields
 are shown above the groups. A group starts collapsed when all its required fields have a value
 (defaults count) and expanded when one is empty. In the example above, `Image Settings` starts expanded
 because `repo` has no default, and `Ingress` starts collapsed.
@@ -203,7 +211,7 @@ Each entry supports:
 | `description` | yes      | What the variable does and when to set it                           |
 | `expose`      | no       | `true` / `false` (default `false`) — who is offered the hint, below |
 
-Hints appear in the **Advanced** dropdown when launching the workload from Hubble:
+Hints appear in the **Advanced** dropdown when launching the workload in Orion Workspaces:
 
 | Launching user      | Sees                             |
 |---------------------|----------------------------------|
@@ -233,8 +241,8 @@ entries as available to all users at launch.
 
 The values in the table below are the conventional categories used in the Juno platform, but **this
 annotation accepts any string**. The value in `metadata.yaml` is read by Genesis to categorize the
-template in the workload catalog. The matching value in `scripts/chart/templates/` is read by Hubble
-to label the active running workload.
+schema in Orion Admin. The matching value in `scripts/chart/templates/` is read by Hubble to label the
+running workload in Orion Workspaces.
 
 | Value             | Conventional use                 |
 |-------------------|----------------------------------|
@@ -249,16 +257,16 @@ These are examples — not an exhaustive list. Custom values are valid.
 !!! warning "Set this annotation in two places"
     The `juno-innovations.com/workload` annotation must appear in both:
 
-    1. `templates/metadata.yaml` — Genesis uses it to categorize the template in the catalog
+    1. `templates/metadata.yaml` — Genesis uses it to categorize the schema in Orion Admin
     2. `scripts/chart/templates/workload.yaml` on the StatefulSet — Hubble uses it to display
-       the running workload type
+       the running workload type in Orion Workspaces
 
 ---
 
 ## `scripts/chart/values.yaml`
 
 Every field `name:` in `metadata.yaml` must exist as a key in `scripts/chart/values.yaml`.
-Kuiper passes user-provided values to Helm as `--set key=value`. If a key is missing from `values.yaml`,
+Kuiper passes the template's values to Helm as `--set key=value`. If a key is missing from `values.yaml`,
 Helm rendering fails silently at workload launch time.
 
 ```yaml linenums="1" title="scripts/chart/values.yaml"
@@ -303,15 +311,15 @@ nginx_tag: "1.30.7-alpine"
 | `name`                     | Unique name for this workload instance                                                                                                                                                                                   |
 | `user`                     | Username of the Juno user who launched the workload                                                                                                                                                                      |
 | `group`                    | Primary group of that user                                                                                                                                                                                               |
-| `cpu` / `memory`           | Resource requests from the Genesis launch form                                                                                                                                                                           |
+| `cpu` / `memory`           | Resource requests set on the workload template in Orion Admin                                                                                                                                                            |
 | `cpuLimit` / `memoryLimit` | Resource limits; `null` means no limit applied                                                                                                                                                                           |
 | `idx`                      | Instance index for multi-instance workloads                                                                                                                                                                              |
 | `guid` / `puid`            | Group ID / user ID of the launching user                                                                                                                                                                                 |
 | `host`                     | Hostname assigned to this workload at launch time — the same hostname registered with Hubble. Use this to construct the ingress `host:` rule and to pass the base URL into the container (e.g. via the `PREFIX` env var) |
 | `session`                  | Unique session token for this workload instance                                                                                                                                                                          |
 | `pullSecret`               | Image pull secret name if configured in the cluster                                                                                                                                                                      |
-| `volumeMounts` / `volumes` | PVC mounts requested at launch time                                                                                                                                                                                      |
-| `env`                      | User-defined environment variables from the Genesis launch form                                                                                                                                                          |
+| `volumeMounts` / `volumes` | The workspace's shared Orion Admin mounts, as ready-made pod-spec entries. The chart must add them to its pod or the workload gets no shared storage. See [Storage](#storage)                                             |
+| `env`                      | Environment variables set on the workload template in Orion Admin, plus any the launching user adds from the **Advanced** dropdown in Orion Workspaces                                                                    |
 | `selector`                 | Label selector injected by Kuiper for resource ownership tracking                                                                                                                                                        |
 | `plugins`                  | Helios plugin script mounts                                                                                                                                                                                              |
 | `_kuiper`                  | **Deprecated.** Internal Kuiper metadata — do not read or modify. May be removed in a future platform version.                                                                                                           |
@@ -358,6 +366,131 @@ HTTP workload ships. Probe the workload first
   by default). Full table: `concepts/env.md`.
 
 See `plugins/helios/scripts/chart/templates/workstation.yaml` for a full feature-complete reference.
+
+---
+
+## Storage
+
+Storage for workloads is set up by admins in the
+[Orion Admin](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/intro/) dashboard,
+not by the workload template. The template's job is to make sure launched workloads **pick up** those mounts, which is
+what the `volumes` / `volumeMounts` loop below does. Every workload that runs a pod should have it,
+unless the app never touches workspace files (for example a self-contained game server).
+
+Installing apps onto shared storage, or giving a service a disk of its own, is done by namespaced and
+cluster-level plugins through `terra.yaml` instead. See
+[Configuration → Plugin storage](configuration.md#plugin-storage-terrayaml).
+
+### Picking up Orion Admin mounts: the `volumes` / `volumeMounts` loop
+
+Admins create **shared mounts** for a workspace on the Orion Admin **Storage** page, for example an
+NFS share at `/apps` holding software that
+[Terra](https://docs.juno-innovations.com/Orion-Documentation/latest/services/terra/) plugins installed, or a project share at
+`/projects`. These mounts are meant to appear in every workload launched in the workspace.
+
+That does not happen by itself. At launch,
+[Kuiper](https://docs.juno-innovations.com/Orion-Documentation/latest/kuiper/intro/) passes the workspace's shared mounts to the chart as
+two values, `volumes` and `volumeMounts`, already in pod-spec form. The chart has to put them into the
+pod spec. Kuiper only supplies the values and does not add the mounts for you, so a chart that leaves
+out this loop launches normally but has none of the workspace's shared storage:
+
+```yaml linenums="1" title="scripts/chart/templates/workload.yaml"
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          volumeMounts:
+            # ...the chart's own mounts...
+            {{- if .Values.volumeMounts }}
+            {{- toYaml .Values.volumeMounts | nindent 12 }}
+            {{- end }}
+      volumes:
+        # ...the chart's own volumes...
+        {{- if .Values.volumes }}
+        {{- toYaml .Values.volumes | nindent 8 }}
+        {{- end }}
+```
+
+- Add the mounts to every container that needs the files. Usually that is the app container, not the
+  nginx sidecar.
+- Guard each block with its own value (`if .Values.volumeMounts` for mounts, `if .Values.volumes` for
+  volumes).
+- The `nindent` width must match the indentation of the list it is added to.
+- Don't hardcode workspace PVC names in the chart. Mounts differ per workspace, and the values
+  already carry them.
+- Workloads that run no pod (VMs, Crossplane cloud instances, connection brokers) have nowhere to put
+  these values and leave them unused.
+
+Reference: `plugins/web-ide/scripts/chart/templates/workstation.yaml`, `plugins/gitea/scripts/chart/templates/workstation.yaml`.
+
+### Optional: a private app-data disk for each workload
+
+This is separate from Orion Admin storage and only needed when the app keeps its own state, such as a Git
+server's repositories or a workflow tool's database. Most workloads don't need it. When each launched
+workload needs its own persistent disk, let the person creating the template pick
+a StorageClass and a size, and create the PVC in the chart. This is block storage: `ReadWriteOnce`,
+attached to one node, used by one pod. On-prem the class is usually `longhorn`, from the
+[Longhorn Storage](plugins/Storage/longhorn.md) plugin. On EKS it is usually `gp3`.
+
+```yaml linenums="1" title="templates/metadata.yaml"
+    - name: storage_class
+      description: "Storage class for the data disk"
+      type: k8sStorageClass
+      required: true
+      group: Storage Settings
+    - name: storage_size
+      description: "Size of the data disk"
+      type: string
+      required: true
+      default: "10Gi"
+      group: Storage Settings
+```
+
+```yaml linenums="1" title="scripts/chart/values.yaml"
+storage_class: ""
+storage_size: "10Gi"
+```
+
+```yaml linenums="1" title="scripts/chart/templates/pvc.yaml"
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: "{{ .Values.name }}-data"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.storage_class | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.storage_size | quote }}
+```
+
+```yaml linenums="1" title="scripts/chart/templates/workload.yaml"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            {{- if .Values.volumeMounts }}
+            {{- toYaml .Values.volumeMounts | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: "{{ .Values.name }}-data"
+        {{- if .Values.volumes }}
+        {{- toYaml .Values.volumes | nindent 8 }}
+        {{- end }}
+```
+
+- Keep the workload a StatefulSet with one replica. A `ReadWriteOnce` disk cannot be attached to two
+  nodes at once.
+- Name the PVC from `.Values.name` so each launched workload gets its own disk.
+- If `storage_class` is optional, wrap `storageClassName` in `{{- if .Values.storage_class }}` so an
+  empty value falls back to the cluster's default StorageClass (see `plugins/claude-code/`).
+- Say in the README what is stored on the disk.
+
+References: `plugins/gitea/`, `plugins/n8n/`, `plugins/open-webui/`, `plugins/claude-code/`. Virtual
+machine templates use `k8sStorageClass` for DataVolume disks instead (`plugins/vm-ephemeral/`).
 
 ---
 
@@ -434,14 +567,14 @@ This requires `inotifywait` (available in the devbox shell).
 
 ## Schema Changes and Existing Templates
 
-Updating a plugin updates the schema in the catalog, not the templates already authored from it. A workload template in Genesis stays on the schema version it was created with, so fields added by a plugin update do not appear on its launch form, and a workload launched from it renders the old chart. The refresh button on the workloads table in Genesis makes sure the cache is reading the latest workload schemas.
+Updating a plugin updates the schema in Orion Admin, not the templates already authored from it. A workload template stays on the schema version it was created with, so fields added by a plugin update do not appear on it, and a workload launched from it in Orion Workspaces renders the old chart. The refresh button on the workloads table in Orion Admin makes sure the cache is reading the latest workload schemas.
 
-Relaunching or recreating the workload changes nothing, because the template is the thing that is pinned. What Genesis offers on the template row depends on what changed:
+Relaunching or recreating the workload changes nothing, because the template is the thing that is pinned. What Orion Admin offers on the template row depends on what changed:
 
 - a chart updated with **no new fields** shows an **Upgrade** button, which moves the template straight onto the latest chart
 - a chart that **added fields** shows a **Migrate** button, which routes to the template's edit form so the new fields can be filled in before the move
 
-The [Genesis workload documentation](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/workloads/#upgrade) covers both flows in full.
+The [Orion Admin workload documentation](https://docs.juno-innovations.com/Orion-Documentation/latest/genesis/workloads/#upgrade) covers both flows in full.
 
 This matters to plugin authors as much as operators: after shipping a new field, the symptom of an unmigrated template is indistinguishable from the field not working.
 
@@ -453,14 +586,15 @@ This matters to plugin authors as much as operators: after shipping a new field,
 |----------------------------------------------------|--------------------------------------------|----------------------------------------------------|
 | `fields:` name ≠ `values.yaml` key                 | Workload fails at launch; no visible error | Align names exactly                                |
 | Forgot `make package`                              | Old workload behavior after deploy         | `make package <plugin>`                            |
-| Missing `kuiper.juno.../chart` label               | Plugin absent from Genesis catalog         | Add label to `metadata.yaml`                       |
-| Missing `juno-innovations.com/workload` annotation | Not categorized in Hubble                  | Add to both `metadata.yaml` and `workload.yaml` |
+| Missing `kuiper.juno.../chart` label               | Schema absent from Orion Admin             | Add label to `metadata.yaml`                       |
+| Missing `juno-innovations.com/workload` annotation | Not categorized in Orion Admin or Orion Workspaces | Add to both `metadata.yaml` and `workload.yaml` |
 | `packaged-scripts.yaml` hand-edited                | Overwritten on next `make package`         | Edit `scripts/` instead                            |
 | Large assets in `scripts/`                         | Exceeds 1MiB ConfigMap limit               | Use `make check-size`, trim assets                 |
-| New field added, template not migrated             | Field absent from launch form; old chart renders | Migrate the template in Genesis, then relaunch |
+| New field added, template not migrated             | Field absent from the template; old chart renders | Migrate the template in Orion Admin, then relaunch from Orion Workspaces |
 | `nginx.ingress.kubernetes.io/*` annotations on the Ingress | Ignored on non-nginx controllers — auth or timeouts silently missing | Move the behaviour into the sidecar's `nginx.conf` |
 | Service/Ingress pointed at the app port            | Login skipped; NetworkPolicy blocks the traffic, workload looks down | Target the sidecar port everywhere |
 | App and sidecar on the same port                   | One container crash-loops on bind          | Move the sidecar to `8081`/`8082`                  |
+| No `volumes` / `volumeMounts` loop in the pod spec | Workload launches but shared mounts (e.g. `/apps`) are missing | Add the loop — see [Storage](#storage)  |
 
 ---
 
