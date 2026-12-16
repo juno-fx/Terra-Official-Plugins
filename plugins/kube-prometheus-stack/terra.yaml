@@ -28,6 +28,34 @@ fields:
     required: true
     default: nginx
     type: string
+  - name: persistentStorage
+    description: Keep Prometheus metrics and Grafana's database on persistent volumes so they survive pod restarts. When off, both use temporary pod storage that is lost on every restart.
+    required: true
+    default: false
+    type: boolean
+    group: Storage Settings
+  - name: prometheusStorageClass
+    description: StorageClass for the Prometheus metrics volume. Leave empty to use the cluster's default StorageClass. Only used when persistent storage is on.
+    required: false
+    type: string
+    group: Storage Settings
+  - name: prometheusStorageSize
+    description: Size of the Prometheus metrics volume (e.g. `30Gi`). Only used when persistent storage is on. Once the volume exists, changing this does not resize it.
+    required: false
+    default: 30Gi
+    type: string
+    group: Storage Settings
+  - name: grafanaStorageClass
+    description: StorageClass for the Grafana volume — users, dashboards and data sources created in the Grafana UI, alert rules and installed plugins. Leave empty to use the cluster's default StorageClass. Only used when persistent storage is on.
+    required: false
+    type: string
+    group: Storage Settings
+  - name: grafanaStorageSize
+    description: Size of the Grafana volume (e.g. `5Gi`). Only used when persistent storage is on. Once the volume exists, changing this does not resize it.
+    required: false
+    default: 5Gi
+    type: string
+    group: Storage Settings
   - name: nginx_registry
     description: Registry to pull the nginx auth proxy image from. Point this at your mirror in air-gapped clusters.
     required: true

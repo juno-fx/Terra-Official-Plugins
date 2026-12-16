@@ -36,6 +36,30 @@ spec:
                 domain: {{ .Values.host }}
                 root_url: http://{{ .Values.host }}{{.Values.path}}
                 serve_from_sub_path: true
+            {{- if .Values.persistentStorage }}
+            # Persist grafana.db (UI-created dashboards, users, data sources, alert rules) and
+            # installed plugins. Only rendered when persistentStorage is on, so installs without
+            # it keep the chart default (no PVC).
+            persistence:
+              enabled: true
+              type: pvc
+              {{- with .Values.grafanaStorageClass }}
+              storageClassName: {{ . | quote }}
+              {{- end }}
+              accessModes:
+                - ReadWriteOnce
+              size: {{ .Values.grafanaStorageSize | default "5Gi" | quote }}
+            # A ReadWriteOnce volume attaches to one node at a time. The default rollout starts the
+            # new pod before stopping the old one, so a rollout onto another node waits forever on
+            # the attach. maxSurge 0 stops the old pod first. Kept as RollingUpdate rather than
+            # Recreate: switching type on a live Deployment is rejected, because the API server's
+            # defaulted rollingUpdate block is not removed by server-side apply.
+            deploymentStrategy:
+              type: RollingUpdate
+              rollingUpdate:
+                maxSurge: 0
+                maxUnavailable: 1
+            {{- end }}
             adminUser: {{ .Values.username }}
             adminPassword: {{ .Values.password }}
             # nginx auth sidecar (files/nginx/nginx.conf). The Service targets the sidecar, so every
@@ -93,6 +117,23 @@ spec:
               path: {{ .Values.path | default "/" }}
               hosts:
                 - {{ .Values.host }}
+          {{- if .Values.persistentStorage }}
+          # Persist Prometheus data. Only rendered when persistentStorage is on, so installs without
+          # it keep the chart default (emptyDir). No storageClassName uses the cluster default.
+          prometheus:
+            prometheusSpec:
+              storageSpec:
+                volumeClaimTemplate:
+                  spec:
+                    {{- with .Values.prometheusStorageClass }}
+                    storageClassName: {{ . | quote }}
+                    {{- end }}
+                    accessModes:
+                      - ReadWriteOnce
+                    resources:
+                      requests:
+                        storage: {{ .Values.prometheusStorageSize | default "30Gi" | quote }}
+          {{- end }}
           alertmanager:
             enabled: false
           extraManifests:
