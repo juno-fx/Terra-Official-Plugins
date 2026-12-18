@@ -67,11 +67,14 @@ spec:
             # listens on 3000 and the sidecar reaches it on 127.0.0.1.
             #
             # The chart's Service always targets the named port "grafana", and service.targetPort
-            # sets that port's number on the grafana container. Pointing it at 8080 sends Service
+            # sets that port's number on the grafana container. Pointing it at 8090 sends Service
             # traffic to the sidecar (the pod shares one network namespace); Grafana's own port is
             # unaffected because the chart never sets grafana.ini http_port from it.
+            #
+            # Not 8080: the chart's k8s-sidecar containers bind their health server to 8080, and
+            # whichever container starts first wins — nginx losing that race crash-loops.
             service:
-              targetPort: 8080
+              targetPort: 8090
             # The default probes use the "grafana" named port, which is now the sidecar. Probe
             # Grafana directly instead.
             readinessProbe:
@@ -87,14 +90,14 @@ spec:
               - name: nginx
                 image: "{{ .Values.nginx_registry }}/{{ .Values.nginx_repo }}:{{ .Values.nginx_tag }}"
                 imagePullPolicy: IfNotPresent
-                # No ports block: 8080 is already declared on the grafana container as the
+                # No ports block: 8090 is already declared on the grafana container as the
                 # "grafana" named port (see service.targetPort above), and nginx listens on it.
                 readinessProbe:
                   tcpSocket:
-                    port: 8080
+                    port: 8090
                 livenessProbe:
                   tcpSocket:
-                    port: 8080
+                    port: 8090
                 resources:
                   requests:
                     cpu: 10m
