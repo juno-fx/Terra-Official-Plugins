@@ -13,7 +13,17 @@ data:
     - name: gpu
       description: "Use a GPU"
       type: boolean
+      group: GPU Settings
       required: true
+    - name: gpu_operator
+      description: "GPU operator that provides the GPU: nvidia (NVIDIA GPU Operator) or amd (AMD GPU Operator). Only used while gpu is on."
+      type: select
+      required: true
+      default: "nvidia"
+      group: GPU Settings
+      options:
+        - nvidia
+        - amd
     - name: registry
       description: "Registry to pull the image from"
       type: string

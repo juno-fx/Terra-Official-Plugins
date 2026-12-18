@@ -1,3 +1,7 @@
+{{- /* gpu is the on/off toggle; gpu_operator picks which vendor's wiring is rendered. */ -}}
+{{- $nvidia := and .Values.gpu (eq (toString .Values.gpu_operator) "nvidia") -}}
+{{- $amd := and .Values.gpu (eq (toString .Values.gpu_operator) "amd") -}}
+
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -65,7 +69,8 @@ spec:
           operator: "Exists"
           effect: "NoSchedule"
 
-      {{- if .Values.gpu }}
+      {{- /* NVIDIA only: AMD needs no runtime class. */}}
+      {{- if $nvidia }}
       runtimeClassName: nvidia
       {{- end }}
 
@@ -98,10 +103,13 @@ spec:
               memory: "{{ .Values.memory }}"
               cpu: "{{ .Values.cpu }}"
             # gotmpl's or is a function taking 2 args - this is "X or Y or Z" translated to python
-            {{- if or (or .Values.gpu .Values.memoryLimit) .Values.cpuLimit }}
+            {{- if or (or  $nvidia $amd .Values.memoryLimit) .Values.cpuLimit }}
             limits:
-            {{- if .Values.gpu }}
+            {{- if $nvidia }}
               nvidia.com/gpu: "1"
+            {{- end }}
+            {{- if $amd }}
+              amd.com/gpu: "1"
             {{- end }}
             {{- if .Values.cpuLimit }}
               cpu: "{{ .Values.cpuLimit }}"
