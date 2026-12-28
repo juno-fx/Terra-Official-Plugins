@@ -60,6 +60,15 @@ Terra will activate the ArgoCD dashboard for your cluster.
 | `nginx_repo` | **string** · Required · Default: `nginx`<br>nginx auth proxy image repository |
 | `nginx_tag` | **string** · Required · Default: `1.30.7-alpine`<br>nginx auth proxy image tag |
 
+### Signing in to ArgoCD
+
+With `require_sign_in` on, users need an ArgoCD account. This plugin doesn't create or manage accounts; it uses the ones already set up in your ArgoCD, and you don't need this dashboard to manage them.
+
+- **First sign-in:** use the `admin` account with its [initial password](https://argo-cd.readthedocs.io/en/stable/getting_started/#4-log-in-using-the-cli). This only works if the password has never been changed
+- **Changed or forgotten password:** [reset the admin password](https://argo-cd.readthedocs.io/en/stable/faq/#i-forgot-the-admin-password-how-do-i-reset-it)
+- **More users or SSO:** see [user management](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/)
+- After 5 failed logins, ArgoCD blocks the account for about 5 minutes. During that time, even the correct password shows as invalid
+
 ---
 
 ## Notes
