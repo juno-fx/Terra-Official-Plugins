@@ -1,7 +1,8 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ .Release.Name }}-installer
+  # Jobs are immutable, so a new chart version or changed values needs a new name to sync and re-run.
+  name: {{ .Release.Name }}-installer-{{ .Chart.Version | replace "." "-" }}-{{ .Values | toJson | sha256sum | trunc 8 }}
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
@@ -22,6 +23,8 @@ spec:
               value: "true"
             - name: PREFIX
               value: "{{ .Values.prefix }}"
+            - name: REQUIRE_SIGN_IN
+              value: "{{ .Values.require_sign_in }}"
           command: [ "/terra/bootstrap.sh" ]
           volumeMounts:
             - name: installer

@@ -4,6 +4,8 @@ prefix: "/argocd"
 # IngressClass for the dashboard route. Empty falls back to nginx.
 # "default" omits ingressClassName and uses the cluster's default IngressClass.
 ingressClass: ""
+# Require an ArgoCD login on top of the Orion login.
+require_sign_in: true
 
 # nginx auth proxy image — pinned; bump deliberately.
 nginx_registry: "docker.io"
