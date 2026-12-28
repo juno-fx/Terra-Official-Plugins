@@ -22,6 +22,8 @@ spec:
               value: "true"
             - name: PREFIX
               value: "{{ .Values.prefix }}"
+            - name: REQUIRE_SIGN_IN
+              value: "{{ .Values.require_sign_in }}"
           command: [ "/terra/bootstrap.sh" ]
           volumeMounts:
             - name: installer
