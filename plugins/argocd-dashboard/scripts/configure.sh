@@ -5,14 +5,14 @@ set -e
 ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-$(cat /var/run/secrets/kubernetes.io/serviceaccount/namespace)}"
 
 # handle our ArgoCD sign in settings
-if [[ "${REQUIRE_SIGN_IN:-false}" == "true" ]]; then
-    DISABLE_AUTH="false"
-    ANONYMOUS_ENABLED="false"
-    DEFAULT_POLICY="role:readonly"
-else
+if [[ "${REQUIRE_SIGN_IN:-true}" == "false" ]]; then
     DISABLE_AUTH="true"
     ANONYMOUS_ENABLED="true"
     DEFAULT_POLICY="role:admin"
+else
+    DISABLE_AUTH="false"
+    ANONYMOUS_ENABLED="false"
+    DEFAULT_POLICY="role:readonly"
 fi
 
 # Check if PREFIX is set and not empty
