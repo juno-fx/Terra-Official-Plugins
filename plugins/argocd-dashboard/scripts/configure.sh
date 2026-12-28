@@ -12,7 +12,7 @@ if [[ "${REQUIRE_SIGN_IN:-true}" == "false" ]]; then
 else
     DISABLE_AUTH="false"
     ANONYMOUS_ENABLED="false"
-    DEFAULT_POLICY="role:readonly"
+    DEFAULT_POLICY=""  # ArgoCD's own default: no access without a role
 fi
 
 # Check if PREFIX is set and not empty

@@ -79,5 +79,5 @@ With `require_sign_in` on, users need an ArgoCD account. This plugin doesn't cre
 - The dashboard is accessible at `https://<host><prefix>` — for example, `https://genesis.example.com/argocd`
 - Changing the `prefix` is rarely necessary; the default `/argocd` works in most deployments
 - With `require_sign_in` off, the Orion login only protects the dashboard URL. Pods inside the cluster that can reach the `argocd-server` Service directly have admin access without signing in
-- With `require_sign_in` on, users sign in to ArgoCD after the Orion login. The plugin does not create ArgoCD accounts — use the built-in `admin` account, or set up SSO or local users in ArgoCD. Users without a specific ArgoCD role get read-only access
+- With `require_sign_in` on, users sign in to ArgoCD after the Orion login. The plugin does not create ArgoCD accounts — use the built-in `admin` account, or set up SSO or local users in ArgoCD. Users without an ArgoCD role can sign in but see no applications until you assign them one
 - If `ingressClass` doesn't match a controller in the cluster, the route is never served and the dashboard returns 404
